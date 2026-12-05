@@ -1,0 +1,73 @@
+"""Test fixtures.
+
+IMPORTANT: everything in this file is TEST-ONLY MOCK DATA. The numbers below are
+made up to check GlobeTax's own logic and are never shown to real users. The real
+application always calls the Frankfurter API.
+"""
+
+from collections.abc import Callable
+
+import httpx
+import pytest
+from fastapi.testclient import TestClient
+
+from app.core.config import Settings
+from app.main import create_app
+
+MOCK_CURRENCIES = {
+    "EUR": "Euro",
+    "GBP": "British Pound",
+    "INR": "Indian Rupee",
+    "JPY": "Japanese Yen",
+    "USD": "United States Dollar",
+}
+
+# Made-up test rates (MOCK). Chosen so expected results are easy to compute by hand.
+MOCK_LATEST_USD = {"amount": 1.0, "base": "USD", "date": "2026-01-02",
+                   "rates": {"EUR": 0.9, "GBP": 0.8, "INR": 83.12345, "JPY": 150.5}}
+MOCK_HISTORICAL_USD = {"amount": 1.0, "base": "USD", "date": "2024-01-12",
+                       "rates": {"EUR": 0.91}}
+
+
+def default_handler(request: httpx.Request) -> httpx.Response:
+    path = request.url.path
+    base = request.url.params.get("base", "EUR")
+    symbols = request.url.params.get("symbols")
+
+    if path.endswith("/currencies"):
+        return httpx.Response(200, json=MOCK_CURRENCIES)
+
+    if path.endswith("/latest") or path.rsplit("/", 1)[-1][:4].isdigit():
+        if base != "USD":
+            return httpx.Response(404, json={"message": "not found"})
+        payload = MOCK_HISTORICAL_USD if not path.endswith("/latest") else MOCK_LATEST_USD
+        payload = {**payload, "rates": dict(payload["rates"])}
+        if symbols:
+            wanted = symbols.split(",")
+            payload["rates"] = {k: v for k, v in payload["rates"].items() if k in wanted}
+        return httpx.Response(200, json=payload)
+
+    return httpx.Response(404, json={"message": "not found"})
+
+
+@pytest.fixture
+def make_client() -> Callable[..., TestClient]:
+    """Build a TestClient whose outgoing HTTP calls go to `handler` instead of the internet."""
+    created: list[TestClient] = []
+
+    def _make(handler: Callable[[httpx.Request], httpx.Response] = default_handler) -> TestClient:
+        settings = Settings(_env_file=None, frankfurter_base_url="https://mock.frankfurter.test/v1")
+        app = create_app(settings=settings, transport=httpx.MockTransport(handler))
+        client = TestClient(app)
+        client.__enter__()  # runs startup (creates the Frankfurter client)
+        created.append(client)
+        return client
+
+    yield _make
+    for c in created:
+        c.__exit__(None, None, None)
+
+
+@pytest.fixture
+def client(make_client) -> TestClient:
+    return make_client()

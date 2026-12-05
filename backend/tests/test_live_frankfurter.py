@@ -1,0 +1,57 @@
+"""Integration tests against the REAL Frankfurter API.
+
+Skipped by default (they need internet). Run them with:
+    Windows PowerShell:  $env:GLOBETAX_LIVE_TESTS="1"; pytest -m live
+    Ubuntu bash:         GLOBETAX_LIVE_TESTS=1 pytest -m live
+"""
+
+import os
+from decimal import Decimal
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app.main import create_app
+
+pytestmark = [
+    pytest.mark.live,
+    pytest.mark.skipif(
+        os.environ.get("GLOBETAX_LIVE_TESTS") != "1", reason="set GLOBETAX_LIVE_TESTS=1"
+    ),
+]
+
+
+@pytest.fixture(scope="module")
+def live_client():
+    with TestClient(create_app()) as c:
+        yield c
+
+
+def test_live_currencies(live_client):
+    r = live_client.get("/api/currencies")
+    assert r.status_code == 200
+    codes = {c["code"] for c in r.json()["currencies"]}
+    assert {"USD", "EUR", "INR"} <= codes
+
+
+def test_live_convert(live_client):
+    r = live_client.get("/api/convert", params={"from": "USD", "to": "EUR", "amount": "100"})
+    assert r.status_code == 200
+    body = r.json()
+    assert Decimal(body["rate"]) > 0
+    assert body["rate_date"]
+
+
+def test_live_historical(live_client):
+    # 2024-01-13 was a Saturday; the ECB published nothing that day.
+    r = live_client.get(
+        "/api/convert",
+        params={"from": "USD", "to": "EUR", "amount": "1", "date": "2024-01-13"},
+    )
+    assert r.status_code == 200
+    assert r.json()["rate_date"] == "2024-01-12"
+
+
+def test_live_invalid_currency(live_client):
+    r = live_client.get("/api/convert", params={"from": "USD", "to": "ZZZ", "amount": "1"})
+    assert r.status_code == 400

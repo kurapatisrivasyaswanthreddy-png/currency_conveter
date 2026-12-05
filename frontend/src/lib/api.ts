@@ -1,0 +1,149 @@
+/**
+ * Typed client for the GlobeTax backend.
+ *
+ * Money values arrive as strings (e.g. "92.58") so no precision is lost.
+ * Never convert them to JavaScript numbers for calculations.
+ */
+
+const API_BASE = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/$/, "") ?? "";
+const DEFAULT_TIMEOUT_MS = 15_000;
+
+export interface SourceInfo {
+  name: string;
+  url: string;
+  description: string;
+}
+
+export interface Currency {
+  code: string;
+  name: string;
+  minor_units: number;
+  minor_units_verified: boolean;
+}
+
+export interface CurrenciesResponse {
+  count: number;
+  currencies: Currency[];
+  retrieved_at: string;
+  source: SourceInfo;
+}
+
+export interface RateItem {
+  currency: string;
+  name: string | null;
+  rate: string;
+}
+
+export interface ExchangeRatesResponse {
+  base: string;
+  rate_date: string;
+  retrieved_at: string;
+  rates: RateItem[];
+  source: SourceInfo;
+}
+
+export interface ConversionResponse {
+  from_currency: string;
+  to_currency: string;
+  amount: string;
+  rate: string;
+  inverse_rate: string;
+  converted_amount: string;
+  converted_amount_unrounded: string;
+  formula: string;
+  calculation: string;
+  rounding: { decimals: number; method: string; minor_units_verified: boolean };
+  requested_date: string | null;
+  rate_date: string | null;
+  retrieved_at: string;
+  source: SourceInfo;
+  notes: string[];
+}
+
+/** An error with a user-readable message. `code` matches the backend error codes. */
+export class ApiError extends Error {
+  readonly code: string;
+  readonly status: number;
+
+  constructor(message: string, code: string, status: number) {
+    super(message);
+    this.name = "ApiError";
+    this.code = code;
+    this.status = status;
+  }
+}
+
+type Params = Record<string, string | undefined | null>;
+
+async function get<T>(path: string, params: Params = {}, signal?: AbortSignal): Promise<T> {
+  const query = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value !== undefined && value !== null && value !== "") query.set(key, value);
+  }
+  const url = `${API_BASE}${path}${query.size ? `?${query}` : ""}`;
+
+  // Abort on timeout, or when the caller cancels (e.g. the user typed again).
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort("timeout"), DEFAULT_TIMEOUT_MS);
+  const onCallerAbort = () => controller.abort("cancelled");
+  signal?.addEventListener("abort", onCallerAbort);
+
+  let response: Response;
+  try {
+    response = await fetch(url, { signal: controller.signal, headers: { Accept: "application/json" } });
+  } catch (err) {
+    if (controller.signal.aborted && controller.signal.reason === "cancelled") {
+      throw new ApiError("Request cancelled", "cancelled", 0);
+    }
+    if (controller.signal.aborted) {
+      throw new ApiError("The server took too long to respond. Please try again.", "client_timeout", 0);
+    }
+    throw new ApiError(
+      "Cannot reach the GlobeTax server. Is the backend running on port 8000?",
+      "network_error",
+      0,
+    );
+  } finally {
+    clearTimeout(timer);
+    signal?.removeEventListener("abort", onCallerAbort);
+  }
+
+  let body: unknown = null;
+  try {
+    body = await response.json();
+  } catch {
+    /* non-JSON body, handled below */
+  }
+
+  if (!response.ok) {
+    const err = (body as { error?: { code?: string; message?: string } } | null)?.error;
+    // No GlobeTax error body + 5xx usually means the dev proxy could not reach the backend.
+    const fallback =
+      response.status >= 500
+        ? `Cannot reach the GlobeTax backend (HTTP ${response.status}). Make sure it is running on http://127.0.0.1:8000.`
+        : `Request failed (HTTP ${response.status}).`;
+    throw new ApiError(err?.message ?? fallback, err?.code ?? "http_error", response.status);
+  }
+  if (body === null) {
+    throw new ApiError("The server returned an unreadable response.", "bad_response", response.status);
+  }
+  return body as T;
+}
+
+export const api = {
+  currencies: (signal?: AbortSignal) => get<CurrenciesResponse>("/api/currencies", {}, signal),
+
+  exchangeRates: (base: string, symbols: string[], date?: string, signal?: AbortSignal) =>
+    get<ExchangeRatesResponse>(
+      "/api/exchange-rates",
+      { base, symbols: symbols.join(","), date },
+      signal,
+    ),
+
+  convert: (from: string, to: string, amount: string, date?: string, signal?: AbortSignal) =>
+    get<ConversionResponse>("/api/convert", { from, to, amount, date }, signal),
+};
+
+export function isCancelled(err: unknown): boolean {
+  return err instanceof ApiError && err.code === "cancelled";
+}

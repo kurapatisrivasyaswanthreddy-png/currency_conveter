@@ -1,0 +1,85 @@
+"""Response schemas (the exact JSON shapes the API returns).
+
+Decimal fields are serialised as JSON *strings* (e.g. "92.58"), so no precision
+is lost between the backend and the browser.
+"""
+
+from datetime import date, datetime
+from decimal import Decimal
+
+from pydantic import BaseModel, Field
+
+
+class SourceInfo(BaseModel):
+    name: str = Field(examples=["Frankfurter"])
+    url: str = Field(examples=["https://frankfurter.dev/"])
+    description: str
+
+
+class HealthResponse(BaseModel):
+    status: str = Field(examples=["ok"])
+    app: str
+    version: str
+    environment: str
+    server_time: datetime
+    upstream: dict[str, str] | None = Field(
+        default=None, description="Present only when check_upstream=true"
+    )
+
+
+class Currency(BaseModel):
+    code: str = Field(examples=["USD"])
+    name: str = Field(examples=["United States Dollar"])
+    minor_units: int = Field(description="Decimal places used for rounding (ISO 4217)")
+    minor_units_verified: bool = Field(
+        description="False if the code is not in GlobeTax's ISO 4217 table and 2 was assumed"
+    )
+
+
+class CurrenciesResponse(BaseModel):
+    count: int
+    currencies: list[Currency]
+    retrieved_at: datetime
+    source: SourceInfo
+
+
+class RateItem(BaseModel):
+    currency: str
+    name: str | None = None
+    rate: Decimal
+
+
+class ExchangeRatesResponse(BaseModel):
+    base: str
+    rate_date: date = Field(description="Date the published reference rates apply to")
+    retrieved_at: datetime = Field(description="When GlobeTax fetched the data (UTC)")
+    rates: list[RateItem]
+    source: SourceInfo
+
+
+class RoundingInfo(BaseModel):
+    decimals: int
+    method: str
+    minor_units_verified: bool
+
+
+class ConversionResponse(BaseModel):
+    from_currency: str = Field(examples=["USD"])
+    to_currency: str = Field(examples=["EUR"])
+    amount: Decimal = Field(description="A, the original amount")
+    rate: Decimal = Field(description="R, units of to_currency per 1 from_currency")
+    inverse_rate: Decimal = Field(description="1 / R, rounded to 6 decimals, for reference")
+    converted_amount: Decimal = Field(description="C = A x R, rounded to to_currency minor units")
+    converted_amount_unrounded: Decimal = Field(description="C = A x R before rounding")
+    formula: str = Field(examples=["C = A × R"])
+    calculation: str = Field(examples=["100 × 0.92584 = 92.584"])
+    rounding: RoundingInfo
+    requested_date: date | None = Field(
+        default=None, description="Historical date asked for, if any"
+    )
+    rate_date: date | None = Field(
+        default=None, description="Date the reference rate applies to (null for same-currency)"
+    )
+    retrieved_at: datetime
+    source: SourceInfo
+    notes: list[str] = Field(default_factory=list)

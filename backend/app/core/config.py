@@ -1,0 +1,40 @@
+"""Application settings, loaded from environment variables or a `.env` file.
+
+Every value here can be overridden without touching code, e.g.:
+    FRANKFURTER_BASE_URL=https://api.frankfurter.dev/v1
+"""
+
+from functools import lru_cache
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+    )
+
+    app_name: str = "GlobeTax API"
+    app_version: str = "0.1.0"
+    environment: str = "development"
+    log_level: str = "INFO"
+
+    # Exchange-rate provider (Phase 1: Frankfurter, https://frankfurter.dev/)
+    frankfurter_base_url: str = "https://api.frankfurter.dev/v1"
+    http_timeout_seconds: float = 10.0
+    # The currency list changes rarely, so it is cached in memory for this long.
+    currency_cache_ttl_seconds: int = 3600
+
+    # Comma-separated list of browser origins allowed to call the API.
+    cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
+
+    @property
+    def cors_origin_list(self) -> list[str]:
+        return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()
