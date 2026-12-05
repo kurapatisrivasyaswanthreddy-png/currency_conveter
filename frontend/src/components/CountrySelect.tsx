@@ -56,7 +56,8 @@ export function CountrySelect({ label, value, countries, onChange, disabled }: P
     setQuery("");
     const index = countries.findIndex((c) => c.code === value);
     setActive(index >= 0 ? index : 0);
-    requestAnimationFrame(() => searchRef.current?.focus());
+    // The search box exists once this effect runs, so focus it right away.
+    searchRef.current?.focus();
   }, [open, countries, value]);
 
   useEffect(() => {
@@ -144,6 +145,7 @@ export function CountrySelect({ label, value, countries, onChange, disabled }: P
             <Search className="pointer-events-none absolute top-1/2 left-5 size-4 -translate-y-1/2 text-slate-400" aria-hidden />
             <input
               ref={searchRef}
+              autoFocus
               type="text"
               role="combobox"
               aria-label={`Search ${label.toLowerCase()}`}

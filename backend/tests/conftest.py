@@ -29,7 +29,60 @@ MOCK_HISTORICAL_USD = {"amount": 1.0, "base": "USD", "date": "2024-01-12",
                        "rates": {"EUR": 0.91}}
 
 
+TEDB_HOST = "mock.tedb.test"
+_T = "urn:ec.europa.eu:taxud:tedb:services:v1:IVatRetrievalService:types"
+
+
+def _vat_result(ms: str, kind: str, rate_type: str, value: str, comment: str = "") -> str:
+    return (
+        f"<vatRateResults><memberState>{ms}</memberState><type>{kind}</type>"
+        f"<rate><type>{rate_type}</type><value>{value}</value></rate>"
+        f"<situationOn>2026-07-01+02:00</situationOn><comment>{comment}</comment></vatRateResults>"
+    )
+
+
+# MOCK EU VAT responses in the TEDB XML format. Made-up for tests; real rates
+# come from the live European Commission service.
+MOCK_TEDB_RESULTS = {
+    "DE": [
+        _vat_result("DE", "STANDARD", "DEFAULT", "19.0", "VAT - Import - "),
+        _vat_result("DE", "STANDARD", "DEFAULT", "19.0"),
+        _vat_result("DE", "REDUCED", "REDUCED_RATE", "7.0"),
+        _vat_result("DE", "REDUCED", "EXEMPTED", "0.0"),
+    ],
+    "ES": [
+        _vat_result("ES", "STANDARD", "DEFAULT", "7.0", "VAT - Canary Islands - "),
+        _vat_result("ES", "STANDARD", "DEFAULT", "21.0"),
+    ],
+    "EL": [_vat_result("EL", "STANDARD", "DEFAULT", "24.0")],
+    # Two different main standard rates: GlobeTax must refuse to pick one.
+    "AT": [
+        _vat_result("AT", "STANDARD", "DEFAULT", "20.0"),
+        _vat_result("AT", "STANDARD", "DEFAULT", "10.0"),
+    ],
+}
+
+
+def tedb_xml(results: list[str]) -> str:
+    return (
+        '<env:Envelope xmlns:env="http://schemas.xmlsoap.org/soap/envelope/"><env:Body>'
+        '<ns0:retrieveVatRatesRespMsg xmlns="' + _T + '" '
+        'xmlns:ns0="urn:ec.europa.eu:taxud:tedb:services:v1:IVatRetrievalService">'
+        "<additionalInformation/>" + "".join(results) + "</ns0:retrieveVatRatesRespMsg></env:Body></env:Envelope>"
+    )
+
+
+def tedb_handler(request: httpx.Request) -> httpx.Response:
+    body = request.content.decode()
+    for code, results in MOCK_TEDB_RESULTS.items():
+        if f">{code}</urn1:isoCode>" in body:
+            return httpx.Response(200, text=tedb_xml(results))
+    return httpx.Response(500, text="<fault/>")
+
+
 def default_handler(request: httpx.Request) -> httpx.Response:
+    if request.url.host == TEDB_HOST:
+        return tedb_handler(request)
     path = request.url.path
     base = request.url.params.get("base", "EUR")
     symbols = request.url.params.get("symbols")
@@ -56,7 +109,11 @@ def make_client() -> Callable[..., TestClient]:
     created: list[TestClient] = []
 
     def _make(handler: Callable[[httpx.Request], httpx.Response] = default_handler) -> TestClient:
-        settings = Settings(_env_file=None, frankfurter_base_url="https://mock.frankfurter.test/v1")
+        settings = Settings(
+            _env_file=None,
+            frankfurter_base_url="https://mock.frankfurter.test/v1",
+            tedb_url=f"https://{TEDB_HOST}/ws/",
+        )
         app = create_app(settings=settings, transport=httpx.MockTransport(handler))
         client = TestClient(app)
         client.__enter__()  # runs startup (creates the Frankfurter client)

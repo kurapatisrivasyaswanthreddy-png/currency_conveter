@@ -34,12 +34,14 @@ export interface Country {
   currencies: { code: string; name: string; minor_units: number | null }[];
   rate_currency: string | null;
   rate_available: boolean;
+  tax_source: string | null; // "eu_tedb" when verified VAT rates are available
   note: string | null;
 }
 
 export interface CountriesResponse {
   count: number;
   available_count: number;
+  tax_verified_count: number;
   countries: Country[];
   sources: { name: string; url: string; published: string | null; version: string | null }[];
   data_generated_at: string;
@@ -77,6 +79,51 @@ export interface ConversionResponse {
   notes: string[];
 }
 
+export interface TotalCostRequest {
+  amount: string;
+  from_country: string;
+  to_country: string;
+  date?: string;
+  manual_tax_rate?: string;
+}
+
+export interface CountryRef {
+  code: string;
+  name: string;
+}
+
+export interface TaxBlock {
+  status: "verified" | "user_entered" | "unavailable";
+  tax_name: string;
+  country: CountryRef;
+  rate: string | null;
+  rate_type: string | null;
+  taxable_amount: string | null;
+  tax_amount: string | null;
+  tax_amount_unrounded: string | null;
+  currency: string;
+  formula: string;
+  calculation: string | null;
+  rate_situation_date: string | null;
+  rate_record_date: string | null;
+  retrieved_at: string | null;
+  source: SourceInfo | null;
+  reduced_rates: string[];
+  special_regimes: string[];
+  source_comment: string | null;
+  reason: string | null;
+}
+
+export interface TotalCostResponse {
+  from_country: CountryRef;
+  to_country: CountryRef;
+  conversion: ConversionResponse;
+  tax: TaxBlock;
+  total: { amount: string; currency: string; includes_tax: boolean; formula: string; calculation: string };
+  assumptions: string[];
+  disclaimer: string;
+}
+
 /** An error with a user-readable message. `code` matches the backend error codes. */
 export class ApiError extends Error {
   readonly code: string;
@@ -92,12 +139,24 @@ export class ApiError extends Error {
 
 type Params = Record<string, string | undefined | null>;
 
-async function get<T>(path: string, params: Params = {}, signal?: AbortSignal): Promise<T> {
+function get<T>(path: string, params: Params = {}, signal?: AbortSignal): Promise<T> {
   const query = new URLSearchParams();
   for (const [key, value] of Object.entries(params)) {
     if (value !== undefined && value !== null && value !== "") query.set(key, value);
   }
-  const url = `${API_BASE}${path}${query.size ? `?${query}` : ""}`;
+  return request<T>(`${path}${query.size ? `?${query}` : ""}`, { method: "GET" }, signal);
+}
+
+function post<T>(path: string, payload: unknown, signal?: AbortSignal): Promise<T> {
+  return request<T>(
+    path,
+    { method: "POST", body: JSON.stringify(payload), headers: { "Content-Type": "application/json" } },
+    signal,
+  );
+}
+
+async function request<T>(path: string, init: RequestInit, signal?: AbortSignal): Promise<T> {
+  const url = `${API_BASE}${path}`;
 
   // Abort on timeout, or when the caller cancels (e.g. the user typed again).
   const controller = new AbortController();
@@ -107,7 +166,11 @@ async function get<T>(path: string, params: Params = {}, signal?: AbortSignal): 
 
   let response: Response;
   try {
-    response = await fetch(url, { signal: controller.signal, headers: { Accept: "application/json" } });
+    response = await fetch(url, {
+      ...init,
+      signal: controller.signal,
+      headers: { Accept: "application/json", ...(init.headers as Record<string, string> | undefined) },
+    });
   } catch (err) {
     if (controller.signal.aborted && controller.signal.reason === "cancelled") {
       throw new ApiError("Request cancelled", "cancelled", 0);
@@ -161,6 +224,9 @@ export const api = {
 
   convert: (from: string, to: string, amount: string, date?: string, signal?: AbortSignal) =>
     get<ConversionResponse>("/api/convert", { from, to, amount, date }, signal),
+
+  totalCost: (req: TotalCostRequest, signal?: AbortSignal) =>
+    post<TotalCostResponse>("/api/total-cost/calculate", req, signal),
 };
 
 export function isCancelled(err: unknown): boolean {

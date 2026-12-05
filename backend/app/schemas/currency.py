@@ -57,6 +57,9 @@ class Country(BaseModel):
         description="Currency GlobeTax converts with; null if the rate source does not cover it"
     )
     rate_available: bool
+    tax_source: str | None = Field(
+        default=None, description="'eu_tedb' if a verified VAT source covers this country, else null"
+    )
     note: str | None = None
 
 
@@ -70,6 +73,7 @@ class DataSourceRef(BaseModel):
 class CountriesResponse(BaseModel):
     count: int
     available_count: int
+    tax_verified_count: int
     countries: list[Country]
     sources: list[DataSourceRef]
     data_generated_at: str

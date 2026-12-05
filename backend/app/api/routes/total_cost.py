@@ -1,0 +1,180 @@
+"""POST /api/total-cost/calculate: converted amount + tax = total.
+
+Steps
+  1. Resolve both countries to the currency used for conversion.
+  2. Convert the amount with the live reference rate (Frankfurter).
+  3. Look up the destination country's standard VAT rate from a verified source
+     (EU TEDB for the 27 EU member states). If there is none, use a rate the user
+     typed (clearly labelled), or report the tax as unavailable. Never guess.
+  4. T = B × v / 100 and Total = B + T, with every step explained.
+"""
+
+import logging
+from datetime import datetime, timezone
+
+from fastapi import APIRouter, Depends, Request
+
+from app.api.deps import get_frankfurter
+from app.core.errors import GlobeTaxError, InvalidRequestError
+from app.schemas.currency import SourceInfo
+from app.schemas.total_cost import (
+    CountryRef,
+    TaxBlock,
+    TotalBlock,
+    TotalCostRequest,
+    TotalCostResponse,
+)
+from app.services import eu_vat
+from app.services.conversion import perform_conversion, plain
+from app.services.countries import load_country_data, pick_rate_currency
+from app.services.frankfurter import FrankfurterClient
+from app.tax_engine.vat import calculate_vat, explain_tax, explain_total
+
+router = APIRouter(tags=["Total cost"])
+logger = logging.getLogger("globetax.total_cost")
+
+ASSUMPTIONS = [
+    "Destination principle: the tax of the To country is applied.",
+    "The amount is treated as a net price (tax not already included).",
+    "The standard rate is used. Reduced rates and exemptions depend on the product, "
+    "which cannot be selected yet.",
+    "Customs duty, shipping and payment fees are not included yet (later phases).",
+]
+DISCLAIMER = (
+    "Estimate for information only, not tax advice. Whether tax is due, and at which rate, "
+    "depends on the product, the parties involved and local rules."
+)
+
+
+def get_tedb(request: Request) -> eu_vat.TedbClient:
+    return request.app.state.tedb
+
+
+def _resolve_country(code: str, field: str, supported: set[str]) -> tuple[CountryRef, str]:
+    code = code.strip().upper()
+    match = next((c for c in load_country_data()["countries"] if c["code"] == code), None)
+    if match is None:
+        raise InvalidRequestError(f"Unknown country code '{code}' for {field}.", details={"field": field})
+    currency = pick_rate_currency(match["currencies"], supported)
+    if currency is None:
+        codes = ", ".join(c["code"] for c in match["currencies"])
+        raise InvalidRequestError(
+            f"No exchange-rate source yet for {match['name']} ({codes}).", details={"field": field}
+        )
+    return CountryRef(code=code, name=match["name"]), currency
+
+
+@router.post(
+    "/total-cost/calculate",
+    response_model=TotalCostResponse,
+    summary="Converted amount + destination tax = total",
+)
+async def calculate_total_cost(
+    body: TotalCostRequest,
+    fx: FrankfurterClient = Depends(get_frankfurter),
+    tedb: eu_vat.TedbClient = Depends(get_tedb),
+) -> TotalCostResponse:
+    supported_map, _ = await fx.get_currencies()
+    supported = set(supported_map)
+    from_ref, src = _resolve_country(body.from_country, "from_country", supported)
+    to_ref, dst = _resolve_country(body.to_country, "to_country", supported)
+
+    conversion = await perform_conversion(fx, src, dst, body.amount, body.date)
+    base = conversion.converted_amount
+    situation_on = body.date or datetime.now(timezone.utc).date()
+
+    tax = await _tax_block(tedb, to_ref, dst, base, situation_on, body)
+
+    if tax.tax_amount is not None:
+        total_amount = base + tax.tax_amount
+        total = TotalBlock(
+            amount=total_amount,
+            currency=dst,
+            includes_tax=True,
+            formula="Total = C + T",
+            calculation=f"{plain(base)} + {plain(tax.tax_amount)} = {plain(total_amount)}",
+        )
+    else:
+        total = TotalBlock(
+            amount=base,
+            currency=dst,
+            includes_tax=False,
+            formula="Total = C (tax not included)",
+            calculation=f"{plain(base)} (tax unknown)",
+        )
+
+    return TotalCostResponse(
+        from_country=from_ref,
+        to_country=to_ref,
+        conversion=conversion,
+        tax=tax,
+        total=total,
+        assumptions=ASSUMPTIONS,
+        disclaimer=DISCLAIMER,
+    )
+
+
+async def _tax_block(tedb, to_ref, currency, base, situation_on, body) -> TaxBlock:
+    common = dict(country=to_ref, currency=currency, rate_situation_date=situation_on)
+
+    if eu_vat.covers(to_ref.code):
+        try:
+            rates = await tedb.get_vat_rates(to_ref.code, situation_on)
+        except GlobeTaxError as exc:
+            logger.warning("VAT lookup failed for %s: %s", to_ref.code, exc.message)
+            reason = f"Could not get the verified VAT rate: {exc.message}"
+            if body.manual_tax_rate is not None:
+                return _user_entered(body, base, common, extra_reason=reason)
+            return TaxBlock(
+                status="unavailable", tax_name="VAT", rate=None, taxable_amount=None,
+                tax_amount=None, reason=reason + " Try again, or enter a rate yourself.", **common,
+            )
+
+        result = calculate_vat(base, rates.standard_rate, currency)
+        return TaxBlock(
+            status="verified",
+            tax_name="VAT",
+            rate=rates.standard_rate,
+            rate_type="standard",
+            taxable_amount=result.taxable_amount,
+            tax_amount=result.tax_amount,
+            tax_amount_unrounded=result.tax_unrounded,
+            calculation=explain_tax(result),
+            rate_record_date=rates.record_date,
+            retrieved_at=rates.retrieved_at,
+            source=SourceInfo(
+                name=eu_vat.SOURCE_NAME, url=eu_vat.SOURCE_URL, description=eu_vat.SOURCE_DESCRIPTION
+            ),
+            reduced_rates=rates.reduced_rates,
+            special_regimes=rates.special_regimes,
+            source_comment=rates.comment,
+            **common,
+        )
+
+    reason = (
+        f"GlobeTax has no verified tax-rate source for {to_ref.name} yet. "
+        "Verified rates are currently available for the 27 EU countries "
+        "(European Commission TEDB)."
+    )
+    if body.manual_tax_rate is not None:
+        return _user_entered(body, base, common, extra_reason=reason)
+    return TaxBlock(
+        status="unavailable", tax_name="Tax", rate=None, taxable_amount=None, tax_amount=None,
+        reason=reason + " You can enter a rate yourself.", **common,
+    )
+
+
+def _user_entered(body, base, common, extra_reason: str) -> TaxBlock:
+    result = calculate_vat(base, body.manual_tax_rate, common["currency"])
+    return TaxBlock(
+        status="user_entered",
+        tax_name="Tax",
+        rate=result.rate,
+        rate_type="user-entered",
+        taxable_amount=result.taxable_amount,
+        tax_amount=result.tax_amount,
+        tax_amount_unrounded=result.tax_unrounded,
+        calculation=explain_tax(result),
+        reason=extra_reason + " The rate used was entered by you and has not been verified.",
+        **common,
+    )

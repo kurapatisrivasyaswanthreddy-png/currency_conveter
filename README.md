@@ -16,6 +16,9 @@ It is built in phases. **Phase 1 (current): real-time currency converter.**
 |---|---|
 | FastAPI backend with Frankfurter API integration | ✅ |
 | Simple flow: enter amount → pick **From country** and **To country** → press **Convert** | ✅ |
+| **Converted amount + tax = total**, with every step explained | ✅ |
+| Verified VAT for the 27 EU countries, **live from the European Commission (TEDB)** | ✅ |
+| Other countries: tax marked "unavailable", or a rate the user types (labelled unverified) | ✅ |
 | 246 countries with flags; currency per country from ISO 4217 (SIX Group) | ✅ |
 | Countries whose currency has no rate source are shown as "no rate" (never guessed) | ✅ |
 | Currency conversion using `Decimal` arithmetic | ✅ |
@@ -27,7 +30,7 @@ It is built in phases. **Phase 1 (current): real-time currency converter.**
 | Latest rates for popular currencies | ✅ |
 | Error handling (invalid input, provider timeout/offline, backend offline) | ✅ |
 | Responsive navy/white UI with blue and teal accents | ✅ |
-| 39 automated backend tests + 4 live API tests | ✅ |
+| 59 automated backend tests + 5 live API tests | ✅ |
 
 ---
 
@@ -54,13 +57,18 @@ globetax/
 │   │   │   └── country_currencies.json ← country → currency snapshot (ISO 4217 + ISO 3166), with sources
 │   │   ├── services/
 │   │   │   ├── frankfurter.py    ← HTTP client for Frankfurter: timeouts, Decimal parsing, caching
+│   │   │   ├── eu_vat.py         ← client for the European Commission TEDB VAT service (SOAP/XML)
+│   │   │   ├── conversion.py     ← shared conversion logic (used by /convert and /total-cost)
 │   │   │   ├── countries.py      ← loads the country snapshot, picks the convertible currency
 │   │   │   └── money.py          ← pure Decimal maths: C = A × R, ISO 4217 rounding
+│   │   ├── tax_engine/
+│   │   │   └── vat.py            ← T = B × v / 100, Total = B + T (Decimal, rounded per currency)
 │   │   ├── schemas/currency.py   ← exact JSON response shapes (Pydantic models)
 │   │   └── api/
 │   │       ├── deps.py           ← shared helpers (currency-code validation)
 │   │       └── routes/
 │   │           ├── health.py     ← GET /api/health
+│   │           ├── total_cost.py ← POST /api/total-cost/calculate (converted + tax = total)
 │   │           └── currency.py   ← GET /api/countries, /api/currencies, /api/exchange-rates, /api/convert
 │   ├── scripts/
 │   │   └── build_country_data.py ← regenerates data/country_currencies.json from SIX + pycountry
@@ -84,7 +92,7 @@ globetax/
         ├── lib/format.ts         ← number/date formatting on decimal strings
         ├── hooks/useCountries.ts ← loads the country list
         ├── components/           ← Layout, CountrySelect (searchable, with flags), Flag, ErrorAlert
-        ├── features/converter/   ← ConversionResult (explanation), LatestRates
+        ├── features/converter/   ← TotalResult (C + T = Total, step-by-step), LatestRates
         └── pages/                ← ConverterPage, NotFoundPage
 ```
 
@@ -207,14 +215,14 @@ Open **http://localhost:5173**.
 
 | # | Do this | Expected result |
 |---|---|---|
-| 1 | Open the page | Amount box, **From country** (United States), **To country** (India), a blue **Convert** button. Latest rates on the right. |
+| 1 | Open the page | Amount box, **From country** (United States), **To country** (Germany), a green "VAT will be fetched live from the European Commission" note, a blue **Convert** button. |
 | 2 | Press **Convert** with the amount empty | Red hint "Enter an amount." Nothing is calculated. |
-| 3 | Type `1000`, press **Convert** (or Enter) | "1,000 USD = … INR" with both flags, within about a second. |
-| 4 | Read "How this was calculated" | Formula `C = A × R`, values of A and R, exact result, rounding rule, final amount. |
-| 5 | Look at the date boxes | Reference-rate date (the last ECB working day) and the "Retrieved by GlobeTax" time. |
-| 6 | Click **To country**, type `germ`, press Enter | Germany (EUR) selected. A blue hint says "You changed the inputs. Press Convert…". |
-| 7 | Press **Convert** | Result updates to EUR. |
-| 8 | Click the swap button (⇄), then **Convert** | Germany → United States; the amount is now in EUR. |
+| 3 | Type `1000`, press **Convert** (or Enter) | Summary: Converted amount ≈ 925 EUR, **+ VAT 19% (verified)**, **= Total**. |
+| 4 | Read Step 1, 2 and 3 below | Step 1 `C = A × R`; Step 2 `T = B × v / 100` with source TEDB, record date, reduced rates; Step 3 `Total = C + T`. Check the numbers add up. |
+| 5 | Change **To country** to France (type `fra`) | Blue hint "You changed the inputs. Press Convert…". Convert → VAT 20%. |
+| 6 | Change **To country** to India | An amber "Tax rate for India (optional)" box appears: there is no verified source. |
+| 7 | Press **Convert** with the rate empty | Tax "not available", Total labelled "(tax not included)". No tax is invented. |
+| 8 | Type `18` in the tax-rate box, **Convert** | "Tax 18% (your rate)", amber note "entered by you and has not been verified", total includes it. |
 | 9 | Open a picker and type `nigeria` | Nigeria is listed but greyed out with "no rate" (its currency NGN has no rate source yet). |
 | 10 | Pick **Japan**, press **Convert** | The result has **no decimals** (JPY has 0 minor units). |
 | 11 | Type `12abc` and press **Convert** | Red hint "Enter a positive number…". No request is sent. |
@@ -234,7 +242,17 @@ curl "http://127.0.0.1:8000/api/currencies"
 curl "http://127.0.0.1:8000/api/exchange-rates?base=USD&symbols=EUR,INR"
 curl "http://127.0.0.1:8000/api/convert?from=USD&to=EUR&amount=100"
 curl "http://127.0.0.1:8000/api/convert?from=USD&to=EUR&amount=100&date=2024-01-13"
+curl -X POST "http://127.0.0.1:8000/api/total-cost/calculate" -H "Content-Type: application/json" -d "{\"amount\":\"1000\",\"from_country\":\"US\",\"to_country\":\"DE\"}"
 ```
+Windows PowerShell version of the last one:
+```powershell
+Invoke-RestMethod -Method Post http://127.0.0.1:8000/api/total-cost/calculate -ContentType "application/json" -Body '{"amount":"1000","from_country":"US","to_country":"DE"}'
+```
+
+`POST /api/total-cost/calculate` body fields: `amount`, `from_country`, `to_country` (ISO 2-letter codes),
+optional `date` (YYYY-MM-DD) and optional `manual_tax_rate` (percent; used **only** when no verified
+source exists). Response: `conversion` (same as `/api/convert`), `tax` (status `verified` /
+`user_entered` / `unavailable`, rate, source, dates, calculation), `total`, `assumptions`, `disclaimer`.
 (In Windows PowerShell use `curl.exe` instead of `curl`, or open the URLs in a browser.)
 
 Example `/api/convert` response. The numbers depend on the day's published rate:
@@ -282,7 +300,7 @@ From `backend` with the virtual environment active:
 ```bash
 pytest
 ```
-Expected: `39 passed, 4 skipped`. The 4 skipped are the live tests.
+Expected: `59 passed, 5 skipped`. The 4 skipped are the live tests.
 
 Live tests against the real Frankfurter API (needs internet):
 
@@ -323,6 +341,8 @@ The running application never uses them; it always calls the real API.
 | `npm` not found / very old Node | Node missing or old | Install Node LTS (section 2) |
 | `npm install` errors on Ubuntu with EACCES | Global npm permission issue | Never use `sudo npm install` in the project; delete `node_modules` and run `npm install` as your user |
 | Styles missing (plain HTML) | Dev server started before install | Stop it, run `npm install`, run `npm run dev` again |
+| Backend code changed but the app still behaves the old way (Windows) | uvicorn's auto-reload sometimes keeps the old process while the browser holds a connection | Stop the backend with Ctrl + C and start it again |
+| "Could not get the verified VAT rate" | The European Commission service is slow or down | Retry later; conversion still works. You can enter a rate yourself meanwhile |
 | Rate date is a few days old | Weekend or holiday: the ECB publishes only on working days | Expected behaviour; the date shown is the one the rate applies to |
 
 ---
@@ -335,6 +355,7 @@ The running application never uses them; it always calls the real API.
 | ISO 4217 List One ([SIX Group](https://www.six-group.com/en/products-services/financial-information/data-standards.html)), published 2026-09-17 | Which currency each country uses | 246 countries and territories | Updated by SIX when currencies change | Snapshot in `backend/app/data/country_currencies.json`, with source and generation date inside. |
 | ISO 3166-1 via [pycountry](https://pypi.org/project/pycountry/) 26.2.16 | Country codes (for flags) and display names | All ISO countries | Package releases | Used only when building the snapshot. |
 | ISO 4217 minor units (SIX Group) | Decimal places per currency for rounding | Frankfurter's currencies | Changes rarely | Table in `backend/app/services/money.py`. Unknown codes fall back to 2 decimals and are flagged. |
+| [European Commission TEDB](https://ec.europa.eu/taxation_customs/tedb/) VAT retrieval web service | Standard VAT rate of the destination country, reduced rates (info), record date | 27 EU member states | Live on every request (cached 6 h) | Official, free, no key. SOAP/XML at `https://ec.europa.eu/taxation_customs/tedb/ws/`. Greece is "EL". Regional/import entries (e.g. Canary Islands) are not used as the main rate. |
 | [country-flag-icons](https://www.npmjs.com/package/country-flag-icons) (MIT) | Flag images | ~265 flags | Package releases | Bundled offline, no external requests. |
 
 **Refreshing the country data** (from `backend`, venv active):
@@ -347,6 +368,20 @@ It downloads the latest ISO 4217 list from SIX and prints anything it could not 
 Frankfurter publishes rates for only ~30 currencies. Today 105 countries can be converted
 (including the eurozone and other countries that use USD, EUR, INR and so on). The rest are shown but
 cannot be selected, so GlobeTax never makes up a rate.
+
+**Why tax is only verified for the EU:** there is no free, official, worldwide tax-rate API.
+The European Commission's TEDB is the only free official machine-readable source GlobeTax found
+(checked December 2026). Other options and their limits:
+
+| Option | Coverage | Limitation |
+|---|---|---|
+| Stripe Tax API | Many countries | Needs a Stripe account; only calculates tax where your business is registered |
+| Avalara AvaTax | Worldwide | Commercial account required |
+| National tax authorities (e.g. India CBIC GST rates) | One country each | Mostly published as web pages/PDFs, not APIs; to be added one by one in Phase 3–4 with source and date |
+
+**The tax model is deliberately simple** (shown as "Assumptions" in the app): destination country's
+standard rate, applied to the converted amount treated as a net price. Reduced rates, exemptions,
+customs duty and fees come in later phases.
 
 Frankfurter **does not** cover every world currency. Wider coverage is planned through
 additional verified sources in later phases. GlobeTax will always say which source a number came from.

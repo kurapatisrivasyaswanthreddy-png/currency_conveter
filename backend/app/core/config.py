@@ -27,6 +27,11 @@ class Settings(BaseSettings):
     # The currency list changes rarely, so it is cached in memory for this long.
     currency_cache_ttl_seconds: int = 3600
 
+    # EU VAT rates (European Commission TEDB SOAP service, official, no key)
+    tedb_url: str = "https://ec.europa.eu/taxation_customs/tedb/ws/"
+    tedb_timeout_seconds: float = 20.0
+    tedb_cache_ttl_seconds: int = 6 * 3600
+
     # Comma-separated list of browser origins allowed to call the API.
     cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
 

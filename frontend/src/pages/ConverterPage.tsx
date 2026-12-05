@@ -1,27 +1,30 @@
-import { ArrowLeftRight, ArrowUpDown, CalendarDays, Loader2 } from "lucide-react";
+import { ArrowLeftRight, ArrowUpDown, BadgeCheck, CalendarDays, Loader2 } from "lucide-react";
 import { useEffect, useId, useState, type FormEvent } from "react";
 
 import { CountrySelect } from "../components/CountrySelect";
 import { ErrorAlert } from "../components/ErrorAlert";
-import { ConversionResult } from "../features/converter/ConversionResult";
 import { LatestRates } from "../features/converter/LatestRates";
+import { TotalResult } from "../features/converter/TotalResult";
 import { useCountries } from "../hooks/useCountries";
-import { api, type ConversionResponse, type Country } from "../lib/api";
+import { api, type TotalCostResponse } from "../lib/api";
 import { normalizeAmountInput, todayIso } from "../lib/format";
 
 const EARLIEST_DATE = "1999-01-04"; // start of the ECB reference-rate series
 const DEFAULT_FROM = "US";
-const DEFAULT_TO = "IN";
+const DEFAULT_TO = "DE";
 
-export interface ConversionView {
-  result: ConversionResponse;
-  fromCountry: Country;
-  toCountry: Country;
+/** "18" or "18.5" -> same string; "" -> undefined; anything else -> null (invalid). */
+function parseRate(raw: string): string | undefined | null {
+  const v = raw.trim().replace("%", "");
+  if (v === "") return undefined;
+  if (!/^\d{1,3}(\.\d{1,4})?$/.test(v) || Number(v) > 100) return null;
+  return v;
 }
 
 export function ConverterPage() {
   const amountId = useId();
   const dateId = useId();
+  const rateId = useId();
   const countries = useCountries();
   const list = countries.data?.countries ?? [];
   const available = list.filter((c) => c.rate_available);
@@ -31,8 +34,9 @@ export function ConverterPage() {
   const [amountInput, setAmountInput] = useState("");
   const [showDate, setShowDate] = useState(false);
   const [date, setDate] = useState("");
+  const [rateInput, setRateInput] = useState("");
 
-  const [view, setView] = useState<ConversionView | null>(null);
+  const [view, setView] = useState<TotalCostResponse | null>(null);
   const [lastRequestKey, setLastRequestKey] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [touched, setTouched] = useState(false);
@@ -50,7 +54,10 @@ export function ConverterPage() {
   const toCountry = list.find((c) => c.code === toCode);
   const amount = normalizeAmountInput(amountInput);
   const effectiveDate = showDate ? date : "";
-  const requestKey = `${fromCode}|${toCode}|${amount}|${effectiveDate}`;
+  const verifiedTax = !!toCountry?.tax_source;
+  const manualRate = verifiedTax ? undefined : parseRate(rateInput);
+  const rateInvalid = manualRate === null;
+  const requestKey = `${fromCode}|${toCode}|${amount}|${effectiveDate}|${manualRate ?? ""}`;
 
   const amountError =
     amountInput.trim() === ""
@@ -62,18 +69,19 @@ export function ConverterPage() {
   async function handleConvert(e?: FormEvent) {
     e?.preventDefault();
     setTouched(true);
-    if (amountError || !fromCountry?.rate_currency || !toCountry?.rate_currency || !amount) return;
+    if (amountError || rateInvalid || !fromCountry?.rate_currency || !toCountry?.rate_currency || !amount) return;
 
     setLoading(true);
     setError(null);
     try {
-      const result = await api.convert(
-        fromCountry.rate_currency,
-        toCountry.rate_currency,
+      const result = await api.totalCost({
         amount,
-        effectiveDate || undefined,
-      );
-      setView({ result, fromCountry, toCountry });
+        from_country: fromCountry.code,
+        to_country: toCountry.code,
+        date: effectiveDate || undefined,
+        manual_tax_rate: manualRate ?? undefined,
+      });
+      setView(result);
       setLastRequestKey(requestKey);
     } catch (err) {
       setError((err as Error).message);
@@ -97,8 +105,8 @@ export function ConverterPage() {
       <div>
         <h1 className="text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl">Currency converter</h1>
         <p className="mt-1 max-w-2xl text-slate-600">
-          Enter an amount, choose the two countries and press <strong>Convert</strong>. Every result shows the
-          rate, its date, its source and the full calculation.
+          Enter an amount, choose the two countries and press <strong>Convert</strong>. You get{" "}
+          <strong>converted amount + tax = total</strong>, with the source, date and calculation of every number.
         </p>
       </div>
 
@@ -157,6 +165,40 @@ export function ConverterPage() {
               </button>
               <CountrySelect label="To country" value={toCode} countries={list} onChange={setToCode} disabled={!ready} />
             </div>
+
+            {/* Tax: verified source, or an optional user-entered rate */}
+            {toCountry &&
+              (verifiedTax ? (
+                <p className="flex items-start gap-2 rounded-xl border border-teal-200 bg-teal-50 px-3 py-2.5 text-sm text-teal-900">
+                  <BadgeCheck className="mt-0.5 size-4 shrink-0" aria-hidden />
+                  <span>
+                    {toCountry.name}'s VAT rate will be fetched live from the European Commission (official source).
+                  </span>
+                </p>
+              ) : (
+                <div className="rounded-xl border border-amber-200 bg-amber-50 p-3">
+                  <label htmlFor={rateId} className="block text-sm font-medium text-amber-900">
+                    Tax rate for {toCountry.name} <span className="font-normal">(optional, %)</span>
+                  </label>
+                  <p className="mt-0.5 text-xs text-amber-800">
+                    GlobeTax has no verified tax source for {toCountry.name} yet (verified rates: 27 EU countries).
+                    If you know the rate, enter it. It will be marked as your own, unverified rate.
+                  </p>
+                  <input
+                    id={rateId}
+                    className={`input mt-2 h-11 w-36 bg-white tabular-nums ${rateInvalid ? "border-red-400" : ""}`}
+                    inputMode="decimal"
+                    autoComplete="off"
+                    placeholder="e.g. 18"
+                    value={rateInput}
+                    onChange={(e) => setRateInput(e.target.value)}
+                    aria-invalid={rateInvalid}
+                  />
+                  {rateInvalid && touched && (
+                    <p className="mt-1 text-xs text-red-700">Enter a number between 0 and 100 (up to 4 decimals).</p>
+                  )}
+                </div>
+              ))}
 
             {/* Optional historical date */}
             <div>
@@ -225,7 +267,7 @@ export function ConverterPage() {
                     You changed the inputs. Press <strong>Convert</strong> to update the result.
                   </p>
                 )}
-                <ConversionResult view={view} stale={outdated || loading} />
+                <TotalResult data={view} stale={outdated || loading} />
               </>
             ) : (
               <div className="flex h-32 items-center justify-center rounded-xl border border-dashed border-slate-300 px-4 text-center text-sm text-slate-500">
@@ -261,6 +303,12 @@ export function ConverterPage() {
                 </li>
               )}
               <li>Country currencies follow ISO 4217 (SIX Group).</li>
+              {countries.data && (
+                <li>
+                  Verified VAT rates: {countries.data.tax_verified_count} EU countries, live from the European
+                  Commission's TEDB. Other countries: no tax unless you enter a rate yourself.
+                </li>
+              )}
             </ul>
           </section>
         </div>

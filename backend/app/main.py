@@ -13,10 +13,11 @@ import httpx
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.routes import currency, health
+from app.api.routes import currency, health, total_cost
 from app.core.config import Settings, get_settings
 from app.core.errors import register_error_handlers
 from app.core.logging import configure_logging
+from app.services.eu_vat import TedbClient
 from app.services.frankfurter import FrankfurterClient
 
 logger = logging.getLogger("globetax")
@@ -38,9 +39,16 @@ def create_app(
             currency_cache_ttl_seconds=settings.currency_cache_ttl_seconds,
             transport=transport,
         )
+        app.state.tedb = TedbClient(
+            url=settings.tedb_url,
+            timeout_seconds=settings.tedb_timeout_seconds,
+            cache_ttl_seconds=settings.tedb_cache_ttl_seconds,
+            transport=transport,
+        )
         logger.info("%s %s started (%s)", settings.app_name, settings.app_version, settings.environment)
         yield
         await app.state.frankfurter.aclose()
+        await app.state.tedb.aclose()
 
     app = FastAPI(
         title=settings.app_name,
@@ -76,6 +84,7 @@ def create_app(
     register_error_handlers(app)
     app.include_router(health.router, prefix="/api")
     app.include_router(currency.router, prefix="/api")
+    app.include_router(total_cost.router, prefix="/api")
     return app
 
 

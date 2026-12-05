@@ -1,12 +1,12 @@
 """Currency endpoints:
 
-    GET /api/countries        countries with their ISO 4217 currencies
-    GET /api/currencies      list of supported currencies
+    GET /api/countries        countries with their ISO 4217 currencies and tax coverage
+    GET /api/currencies       list of supported currencies
     GET /api/exchange-rates   latest (or historical) rates for a base currency
     GET /api/convert          convert an amount, with a full calculation breakdown
 """
 
-from datetime import date, datetime, timezone
+from datetime import date
 from decimal import Decimal
 
 from fastapi import APIRouter, Depends, Query
@@ -23,50 +23,18 @@ from app.schemas.currency import (
     DataSourceRef,
     ExchangeRatesResponse,
     RateItem,
-    RoundingInfo,
-    SourceInfo,
 )
-from app.services import money
+from app.services import eu_vat, money
+from app.services.conversion import (
+    MAX_AMOUNT,
+    frankfurter_source,
+    perform_conversion,
+    validate_date,
+)
 from app.services.countries import load_country_data, pick_rate_currency
-from app.services.frankfurter import (
-    SOURCE_DESCRIPTION,
-    SOURCE_NAME,
-    SOURCE_URL,
-    FrankfurterClient,
-)
+from app.services.frankfurter import SOURCE_NAME, SOURCE_URL, FrankfurterClient
 
 router = APIRouter(tags=["Currency"])
-
-# The ECB reference-rate series that Frankfurter serves starts on this date.
-EARLIEST_RATE_DATE = date(1999, 1, 4)
-MAX_AMOUNT = Decimal("1000000000000000")  # 1e15, a sanity limit
-
-
-def _source() -> SourceInfo:
-    return SourceInfo(name=SOURCE_NAME, url=SOURCE_URL, description=SOURCE_DESCRIPTION)
-
-
-def _validate_date(on_date: date | None) -> None:
-    if on_date is None:
-        return
-    today = datetime.now(timezone.utc).date()
-    if on_date > today:
-        raise InvalidRequestError(
-            "The date cannot be in the future.", details={"date": on_date.isoformat()}
-        )
-    if on_date < EARLIEST_RATE_DATE:
-        raise InvalidRequestError(
-            f"Reference rates are available from {EARLIEST_RATE_DATE.isoformat()} onwards.",
-            details={"date": on_date.isoformat()},
-        )
-
-
-def _plain(value: Decimal) -> str:
-    """Decimal as plain text without exponent notation (for explanations)."""
-    text = format(value, "f")
-    if "." in text:
-        text = text.rstrip("0").rstrip(".")
-    return text or "0"
 
 
 @router.get("/countries", response_model=CountriesResponse, summary="List countries and their currencies")
@@ -94,6 +62,7 @@ async def list_countries(
                 currencies=[CountryCurrency(**cur) for cur in c["currencies"]],
                 rate_currency=rate_currency,
                 rate_available=rate_currency is not None,
+                tax_source="eu_tedb" if eu_vat.covers(c["code"]) else None,
                 note=note,
             )
         )
@@ -102,6 +71,7 @@ async def list_countries(
     return CountriesResponse(
         count=len(items),
         available_count=sum(1 for i in items if i.rate_available),
+        tax_verified_count=sum(1 for i in items if i.tax_source),
         countries=items,
         sources=[
             DataSourceRef(
@@ -109,12 +79,15 @@ async def list_countries(
             )
             for s in meta["sources"]
         ]
-        + [DataSourceRef(name=SOURCE_NAME, url=SOURCE_URL)],
+        + [
+            DataSourceRef(name=SOURCE_NAME, url=SOURCE_URL),
+            DataSourceRef(name=eu_vat.SOURCE_NAME, url=eu_vat.SOURCE_URL),
+        ],
         data_generated_at=meta["generated_at"],
     )
 
 
-@router.get("/currencies",response_model=CurrenciesResponse, summary="List supported currencies")
+@router.get("/currencies", response_model=CurrenciesResponse, summary="List supported currencies")
 async def list_currencies(
     client: FrankfurterClient = Depends(get_frankfurter),
 ) -> CurrenciesResponse:
@@ -126,7 +99,7 @@ async def list_currencies(
             Currency(code=code, name=name, minor_units=places, minor_units_verified=verified)
         )
     return CurrenciesResponse(
-        count=len(items), currencies=items, retrieved_at=retrieved_at, source=_source()
+        count=len(items), currencies=items, retrieved_at=retrieved_at, source=frankfurter_source()
     )
 
 
@@ -148,7 +121,7 @@ async def exchange_rates(
     if symbols:
         targets = [normalize_code(s, "symbols") for s in symbols.split(",") if s.strip()]
         targets = [t for t in dict.fromkeys(targets) if t != base_code]  # dedupe, drop base
-    _validate_date(on_date)
+    validate_date(on_date)
 
     currencies = await client.ensure_supported(base_code, *targets)
     if symbols and not targets:
@@ -164,7 +137,7 @@ async def exchange_rates(
         rate_date=result.rate_date,
         retrieved_at=result.retrieved_at,
         rates=items,
-        source=_source(),
+        source=frankfurter_source(),
     )
 
 
@@ -186,56 +159,4 @@ async def convert(
 ) -> ConversionResponse:
     src = normalize_code(from_currency, "from")
     dst = normalize_code(to_currency, "to")
-    _validate_date(on_date)
-    await client.ensure_supported(src, dst)
-
-    notes: list[str] = []
-    places, verified = money.minor_units(dst)
-    if not verified:
-        notes.append(
-            f"{dst} is not in GlobeTax's ISO 4217 table; {places} decimal places were assumed."
-        )
-
-    if src == dst:
-        rate = Decimal(1)
-        rate_date = None
-        retrieved_at = datetime.now(timezone.utc)
-        notes.append("Source and target currency are the same, so the rate is exactly 1.")
-    else:
-        result = await client.get_rates(src, [dst], on_date)
-        if dst not in result.rates:
-            raise InvalidRequestError(
-                f"The provider did not return a {src}→{dst} rate.",
-                details={"from": src, "to": dst},
-            )
-        rate = result.rates[dst]
-        rate_date = result.rate_date
-        retrieved_at = result.retrieved_at
-        if on_date and rate_date != on_date:
-            notes.append(
-                f"No rate was published on {on_date.isoformat()} (weekend or holiday); "
-                f"the closest earlier published rate from {rate_date.isoformat()} was used."
-            )
-
-    unrounded = money.convert_amount(amount, rate)
-    rounded = money.round_to_currency(unrounded, dst)
-
-    return ConversionResponse(
-        from_currency=src,
-        to_currency=dst,
-        amount=amount,
-        rate=rate,
-        inverse_rate=money.inverse_rate(rate),
-        converted_amount=rounded,
-        converted_amount_unrounded=unrounded,
-        formula="C = A × R",
-        calculation=f"{_plain(amount)} × {_plain(rate)} = {_plain(unrounded)}",
-        rounding=RoundingInfo(
-            decimals=places, method=money.ROUNDING_METHOD, minor_units_verified=verified
-        ),
-        requested_date=on_date,
-        rate_date=rate_date,
-        retrieved_at=retrieved_at,
-        source=_source(),
-        notes=notes,
-    )
+    return await perform_conversion(client, src, dst, amount, on_date)

@@ -52,6 +52,19 @@ def test_live_historical(live_client):
     assert r.json()["rate_date"] == "2024-01-12"
 
 
+def test_live_total_cost_with_eu_vat(live_client):
+    r = live_client.post(
+        "/api/total-cost/calculate",
+        json={"amount": "100", "from_country": "US", "to_country": "FR"},
+    )
+    assert r.status_code == 200
+    body = r.json()
+    assert body["tax"]["status"] == "verified"
+    assert Decimal(body["tax"]["rate"]) > 0
+    total = Decimal(body["total"]["amount"])
+    assert total == Decimal(body["conversion"]["converted_amount"]) + Decimal(body["tax"]["tax_amount"])
+
+
 def test_live_invalid_currency(live_client):
     r = live_client.get("/api/convert", params={"from": "USD", "to": "ZZZ", "amount": "1"})
     assert r.status_code == 400
