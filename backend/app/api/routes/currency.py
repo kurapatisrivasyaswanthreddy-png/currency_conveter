@@ -1,6 +1,7 @@
 """Currency endpoints:
 
-    GET /api/currencies       list of supported currencies
+    GET /api/countries        countries with their ISO 4217 currencies
+    GET /api/currencies      list of supported currencies
     GET /api/exchange-rates   latest (or historical) rates for a base currency
     GET /api/convert          convert an amount, with a full calculation breakdown
 """
@@ -14,14 +15,19 @@ from app.api.deps import get_frankfurter, normalize_code
 from app.core.errors import InvalidRequestError
 from app.schemas.currency import (
     ConversionResponse,
+    CountriesResponse,
+    Country,
+    CountryCurrency,
     CurrenciesResponse,
     Currency,
+    DataSourceRef,
     ExchangeRatesResponse,
     RateItem,
     RoundingInfo,
     SourceInfo,
 )
 from app.services import money
+from app.services.countries import load_country_data, pick_rate_currency
 from app.services.frankfurter import (
     SOURCE_DESCRIPTION,
     SOURCE_NAME,
@@ -63,7 +69,52 @@ def _plain(value: Decimal) -> str:
     return text or "0"
 
 
-@router.get("/currencies", response_model=CurrenciesResponse, summary="List supported currencies")
+@router.get("/countries", response_model=CountriesResponse, summary="List countries and their currencies")
+async def list_countries(
+    client: FrankfurterClient = Depends(get_frankfurter),
+) -> CountriesResponse:
+    data = load_country_data()
+    supported_map, _ = await client.get_currencies()
+    supported = set(supported_map)
+
+    items: list[Country] = []
+    for c in data["countries"]:
+        rate_currency = pick_rate_currency(c["currencies"], supported)
+        codes = [cur["code"] for cur in c["currencies"]]
+        note = None
+        if rate_currency is None:
+            note = f"No exchange-rate source yet for {', '.join(codes)}."
+        elif len(codes) > 1:
+            others = ", ".join(x for x in codes if x != rate_currency)
+            note = f"Also uses {others}; conversion uses {rate_currency}."
+        items.append(
+            Country(
+                code=c["code"],
+                name=c["name"],
+                currencies=[CountryCurrency(**cur) for cur in c["currencies"]],
+                rate_currency=rate_currency,
+                rate_available=rate_currency is not None,
+                note=note,
+            )
+        )
+
+    meta = data["meta"]
+    return CountriesResponse(
+        count=len(items),
+        available_count=sum(1 for i in items if i.rate_available),
+        countries=items,
+        sources=[
+            DataSourceRef(
+                name=s["name"], url=s["url"], published=s.get("published"), version=s.get("version")
+            )
+            for s in meta["sources"]
+        ]
+        + [DataSourceRef(name=SOURCE_NAME, url=SOURCE_URL)],
+        data_generated_at=meta["generated_at"],
+    )
+
+
+@router.get("/currencies",response_model=CurrenciesResponse, summary="List supported currencies")
 async def list_currencies(
     client: FrankfurterClient = Depends(get_frankfurter),
 ) -> CurrenciesResponse:

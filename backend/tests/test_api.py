@@ -47,6 +47,38 @@ def test_currency_list_is_cached(make_client):
     assert calls["currencies"] == 1
 
 
+# ------------------------------------------------------------------ countries
+def _country(body, code):
+    return next(c for c in body["countries"] if c["code"] == code)
+
+
+def test_countries_list(client):
+    r = client.get("/api/countries")
+    assert r.status_code == 200
+    body = r.json()
+    assert body["count"] > 200  # ISO 3166 countries with an ISO 4217 currency
+    assert _country(body, "IN")["rate_currency"] == "INR"
+    assert _country(body, "US")["name"] == "United States"
+    assert _country(body, "DE")["rate_currency"] == "EUR"
+    assert any("SIX" in s["name"] for s in body["sources"])
+
+
+def test_country_without_rate_source_is_flagged(client):
+    # The mock provider supports EUR, GBP, INR, JPY, USD only; NGN is not covered.
+    nigeria = _country(client.get("/api/countries").json(), "NG")
+    assert nigeria["rate_available"] is False
+    assert nigeria["rate_currency"] is None
+    assert "NGN" in nigeria["note"]
+
+
+def test_country_with_two_currencies_uses_supported_one(client):
+    # Bhutan uses BTN and INR (ISO 4217). Only INR is covered by the (mock) rate source.
+    bhutan = _country(client.get("/api/countries").json(), "BT")
+    assert {c["code"] for c in bhutan["currencies"]} == {"BTN", "INR"}
+    assert bhutan["rate_currency"] == "INR"
+    assert "BTN" in bhutan["note"]
+
+
 # -------------------------------------------------------------- exchange rates
 def test_exchange_rates(client):
     r = client.get("/api/exchange-rates", params={"base": "usd", "symbols": "EUR,GBP"})

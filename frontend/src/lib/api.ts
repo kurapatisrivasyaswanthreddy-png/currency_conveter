@@ -28,6 +28,23 @@ export interface CurrenciesResponse {
   source: SourceInfo;
 }
 
+export interface Country {
+  code: string; // ISO 3166-1 alpha-2
+  name: string;
+  currencies: { code: string; name: string; minor_units: number | null }[];
+  rate_currency: string | null;
+  rate_available: boolean;
+  note: string | null;
+}
+
+export interface CountriesResponse {
+  count: number;
+  available_count: number;
+  countries: Country[];
+  sources: { name: string; url: string; published: string | null; version: string | null }[];
+  data_generated_at: string;
+}
+
 export interface RateItem {
   currency: string;
   name: string | null;
@@ -131,6 +148,8 @@ async function get<T>(path: string, params: Params = {}, signal?: AbortSignal): 
 }
 
 export const api = {
+  countries: (signal?: AbortSignal) => get<CountriesResponse>("/api/countries", {}, signal),
+
   currencies: (signal?: AbortSignal) => get<CurrenciesResponse>("/api/currencies", {}, signal),
 
   exchangeRates: (base: string, symbols: string[], date?: string, signal?: AbortSignal) =>

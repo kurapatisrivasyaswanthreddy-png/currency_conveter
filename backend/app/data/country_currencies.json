@@ -1,0 +1,3009 @@
+{
+ "meta": {
+  "description": "Country to currency mapping (ISO 4217) with ISO 3166-1 country codes.",
+  "sources": [
+   {
+    "name": "ISO 4217 List One (SIX Group)",
+    "url": "https://www.six-group.com/en/products-services/financial-information/data-standards.html",
+    "published": "2026-09-17",
+    "retrieved_from": "https://www.six-group.com/dam/download/financial-information/data-center/iso-currrency/lists/list-one.xml"
+   },
+   {
+    "name": "ISO 3166-1 via pycountry (Debian iso-codes)",
+    "url": "https://pypi.org/project/pycountry/",
+    "version": "26.2.16"
+   }
+  ],
+  "generated_at": "2026-12-05T20:10:11+00:00",
+  "country_count": 246
+ },
+ "countries": [
+  {
+   "code": "AF",
+   "name": "Afghanistan",
+   "iso_name": "AFGHANISTAN",
+   "currencies": [
+    {
+     "code": "AFN",
+     "name": "Afghani",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "AL",
+   "name": "Albania",
+   "iso_name": "ALBANIA",
+   "currencies": [
+    {
+     "code": "ALL",
+     "name": "Lek",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "DZ",
+   "name": "Algeria",
+   "iso_name": "ALGERIA",
+   "currencies": [
+    {
+     "code": "DZD",
+     "name": "Algerian Dinar",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "AS",
+   "name": "American Samoa",
+   "iso_name": "AMERICAN SAMOA",
+   "currencies": [
+    {
+     "code": "USD",
+     "name": "US Dollar",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "AD",
+   "name": "Andorra",
+   "iso_name": "ANDORRA",
+   "currencies": [
+    {
+     "code": "EUR",
+     "name": "Euro",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "AO",
+   "name": "Angola",
+   "iso_name": "ANGOLA",
+   "currencies": [
+    {
+     "code": "AOA",
+     "name": "Kwanza",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "AI",
+   "name": "Anguilla",
+   "iso_name": "ANGUILLA",
+   "currencies": [
+    {
+     "code": "XCD",
+     "name": "East Caribbean Dollar",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "AG",
+   "name": "Antigua and Barbuda",
+   "iso_name": "ANTIGUA AND BARBUDA",
+   "currencies": [
+    {
+     "code": "XCD",
+     "name": "East Caribbean Dollar",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "AR",
+   "name": "Argentina",
+   "iso_name": "ARGENTINA",
+   "currencies": [
+    {
+     "code": "ARS",
+     "name": "Argentine Peso",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "AM",
+   "name": "Armenia",
+   "iso_name": "ARMENIA",
+   "currencies": [
+    {
+     "code": "AMD",
+     "name": "Armenian Dram",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "AW",
+   "name": "Aruba",
+   "iso_name": "ARUBA",
+   "currencies": [
+    {
+     "code": "AWG",
+     "name": "Aruban Florin",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "AU",
+   "name": "Australia",
+   "iso_name": "AUSTRALIA",
+   "currencies": [
+    {
+     "code": "AUD",
+     "name": "Australian Dollar",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "AT",
+   "name": "Austria",
+   "iso_name": "AUSTRIA",
+   "currencies": [
+    {
+     "code": "EUR",
+     "name": "Euro",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "AZ",
+   "name": "Azerbaijan",
+   "iso_name": "AZERBAIJAN",
+   "currencies": [
+    {
+     "code": "AZN",
+     "name": "Azerbaijan Manat",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "BS",
+   "name": "Bahamas",
+   "iso_name": "BAHAMAS (THE)",
+   "currencies": [
+    {
+     "code": "BSD",
+     "name": "Bahamian Dollar",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "BH",
+   "name": "Bahrain",
+   "iso_name": "BAHRAIN",
+   "currencies": [
+    {
+     "code": "BHD",
+     "name": "Bahraini Dinar",
+     "minor_units": 3
+    }
+   ]
+  },
+  {
+   "code": "BD",
+   "name": "Bangladesh",
+   "iso_name": "BANGLADESH",
+   "currencies": [
+    {
+     "code": "BDT",
+     "name": "Taka",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "BB",
+   "name": "Barbados",
+   "iso_name": "BARBADOS",
+   "currencies": [
+    {
+     "code": "BBD",
+     "name": "Barbados Dollar",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "BY",
+   "name": "Belarus",
+   "iso_name": "BELARUS",
+   "currencies": [
+    {
+     "code": "BYN",
+     "name": "Belarusian Ruble",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "BE",
+   "name": "Belgium",
+   "iso_name": "BELGIUM",
+   "currencies": [
+    {
+     "code": "EUR",
+     "name": "Euro",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "BZ",
+   "name": "Belize",
+   "iso_name": "BELIZE",
+   "currencies": [
+    {
+     "code": "BZD",
+     "name": "Belize Dollar",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "BJ",
+   "name": "Benin",
+   "iso_name": "BENIN",
+   "currencies": [
+    {
+     "code": "XOF",
+     "name": "CFA Franc BCEAO",
+     "minor_units": 0
+    }
+   ]
+  },
+  {
+   "code": "BM",
+   "name": "Bermuda",
+   "iso_name": "BERMUDA",
+   "currencies": [
+    {
+     "code": "BMD",
+     "name": "Bermudian Dollar",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "BT",
+   "name": "Bhutan",
+   "iso_name": "BHUTAN",
+   "currencies": [
+    {
+     "code": "INR",
+     "name": "Indian Rupee",
+     "minor_units": 2
+    },
+    {
+     "code": "BTN",
+     "name": "Ngultrum",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "BO",
+   "name": "Bolivia",
+   "iso_name": "BOLIVIA (PLURINATIONAL STATE OF)",
+   "currencies": [
+    {
+     "code": "BOB",
+     "name": "Boliviano",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "BQ",
+   "name": "Bonaire, Sint Eustatius and Saba",
+   "iso_name": "BONAIRE, SINT EUSTATIUS AND SABA",
+   "currencies": [
+    {
+     "code": "USD",
+     "name": "US Dollar",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "BA",
+   "name": "Bosnia and Herzegovina",
+   "iso_name": "BOSNIA AND HERZEGOVINA",
+   "currencies": [
+    {
+     "code": "BAM",
+     "name": "Convertible Mark",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "BW",
+   "name": "Botswana",
+   "iso_name": "BOTSWANA",
+   "currencies": [
+    {
+     "code": "BWP",
+     "name": "Pula",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "BV",
+   "name": "Bouvet Island",
+   "iso_name": "BOUVET ISLAND",
+   "currencies": [
+    {
+     "code": "NOK",
+     "name": "Norwegian Krone",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "BR",
+   "name": "Brazil",
+   "iso_name": "BRAZIL",
+   "currencies": [
+    {
+     "code": "BRL",
+     "name": "Brazilian Real",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "IO",
+   "name": "British Indian Ocean Territory",
+   "iso_name": "BRITISH INDIAN OCEAN TERRITORY (THE)",
+   "currencies": [
+    {
+     "code": "USD",
+     "name": "US Dollar",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "BN",
+   "name": "Brunei Darussalam",
+   "iso_name": "BRUNEI DARUSSALAM",
+   "currencies": [
+    {
+     "code": "BND",
+     "name": "Brunei Dollar",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "BG",
+   "name": "Bulgaria",
+   "iso_name": "BULGARIA",
+   "currencies": [
+    {
+     "code": "EUR",
+     "name": "Euro",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "BF",
+   "name": "Burkina Faso",
+   "iso_name": "BURKINA FASO",
+   "currencies": [
+    {
+     "code": "XOF",
+     "name": "CFA Franc BCEAO",
+     "minor_units": 0
+    }
+   ]
+  },
+  {
+   "code": "BI",
+   "name": "Burundi",
+   "iso_name": "BURUNDI",
+   "currencies": [
+    {
+     "code": "BIF",
+     "name": "Burundi Franc",
+     "minor_units": 0
+    }
+   ]
+  },
+  {
+   "code": "CV",
+   "name": "Cabo Verde",
+   "iso_name": "CABO VERDE",
+   "currencies": [
+    {
+     "code": "CVE",
+     "name": "Cabo Verde Escudo",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "KH",
+   "name": "Cambodia",
+   "iso_name": "CAMBODIA",
+   "currencies": [
+    {
+     "code": "KHR",
+     "name": "Riel",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "CM",
+   "name": "Cameroon",
+   "iso_name": "CAMEROON",
+   "currencies": [
+    {
+     "code": "XAF",
+     "name": "CFA Franc BEAC",
+     "minor_units": 0
+    }
+   ]
+  },
+  {
+   "code": "CA",
+   "name": "Canada",
+   "iso_name": "CANADA",
+   "currencies": [
+    {
+     "code": "CAD",
+     "name": "Canadian Dollar",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "KY",
+   "name": "Cayman Islands",
+   "iso_name": "CAYMAN ISLANDS (THE)",
+   "currencies": [
+    {
+     "code": "KYD",
+     "name": "Cayman Islands Dollar",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "CF",
+   "name": "Central African Republic",
+   "iso_name": "CENTRAL AFRICAN REPUBLIC (THE)",
+   "currencies": [
+    {
+     "code": "XAF",
+     "name": "CFA Franc BEAC",
+     "minor_units": 0
+    }
+   ]
+  },
+  {
+   "code": "TD",
+   "name": "Chad",
+   "iso_name": "CHAD",
+   "currencies": [
+    {
+     "code": "XAF",
+     "name": "CFA Franc BEAC",
+     "minor_units": 0
+    }
+   ]
+  },
+  {
+   "code": "CL",
+   "name": "Chile",
+   "iso_name": "CHILE",
+   "currencies": [
+    {
+     "code": "CLP",
+     "name": "Chilean Peso",
+     "minor_units": 0
+    }
+   ]
+  },
+  {
+   "code": "CN",
+   "name": "China",
+   "iso_name": "CHINA",
+   "currencies": [
+    {
+     "code": "CNY",
+     "name": "Yuan Renminbi",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "CX",
+   "name": "Christmas Island",
+   "iso_name": "CHRISTMAS ISLAND",
+   "currencies": [
+    {
+     "code": "AUD",
+     "name": "Australian Dollar",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "CC",
+   "name": "Cocos (Keeling) Islands",
+   "iso_name": "COCOS (KEELING) ISLANDS (THE)",
+   "currencies": [
+    {
+     "code": "AUD",
+     "name": "Australian Dollar",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "CO",
+   "name": "Colombia",
+   "iso_name": "COLOMBIA",
+   "currencies": [
+    {
+     "code": "COP",
+     "name": "Colombian Peso",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "KM",
+   "name": "Comoros",
+   "iso_name": "COMOROS (THE)",
+   "currencies": [
+    {
+     "code": "KMF",
+     "name": "Comorian Franc",
+     "minor_units": 0
+    }
+   ]
+  },
+  {
+   "code": "CD",
+   "name": "Congo (Democratic Republic)",
+   "iso_name": "CONGO (THE DEMOCRATIC REPUBLIC OF THE)",
+   "currencies": [
+    {
+     "code": "CDF",
+     "name": "Congolese Franc",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "CG",
+   "name": "Congo (Republic)",
+   "iso_name": "CONGO (THE)",
+   "currencies": [
+    {
+     "code": "XAF",
+     "name": "CFA Franc BEAC",
+     "minor_units": 0
+    }
+   ]
+  },
+  {
+   "code": "CK",
+   "name": "Cook Islands",
+   "iso_name": "COOK ISLANDS (THE)",
+   "currencies": [
+    {
+     "code": "NZD",
+     "name": "New Zealand Dollar",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "CR",
+   "name": "Costa Rica",
+   "iso_name": "COSTA RICA",
+   "currencies": [
+    {
+     "code": "CRC",
+     "name": "Costa Rican Colon",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "HR",
+   "name": "Croatia",
+   "iso_name": "CROATIA",
+   "currencies": [
+    {
+     "code": "EUR",
+     "name": "Euro",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "CU",
+   "name": "Cuba",
+   "iso_name": "CUBA",
+   "currencies": [
+    {
+     "code": "CUP",
+     "name": "Cuban Peso",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "CW",
+   "name": "Curaçao",
+   "iso_name": "CURAÇAO",
+   "currencies": [
+    {
+     "code": "XCG",
+     "name": "Caribbean Guilder",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "CY",
+   "name": "Cyprus",
+   "iso_name": "CYPRUS",
+   "currencies": [
+    {
+     "code": "EUR",
+     "name": "Euro",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "CZ",
+   "name": "Czechia",
+   "iso_name": "CZECHIA",
+   "currencies": [
+    {
+     "code": "CZK",
+     "name": "Czech Koruna",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "CI",
+   "name": "Côte d'Ivoire",
+   "iso_name": "CÔTE D'IVOIRE",
+   "currencies": [
+    {
+     "code": "XOF",
+     "name": "CFA Franc BCEAO",
+     "minor_units": 0
+    }
+   ]
+  },
+  {
+   "code": "DK",
+   "name": "Denmark",
+   "iso_name": "DENMARK",
+   "currencies": [
+    {
+     "code": "DKK",
+     "name": "Danish Krone",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "DJ",
+   "name": "Djibouti",
+   "iso_name": "DJIBOUTI",
+   "currencies": [
+    {
+     "code": "DJF",
+     "name": "Djibouti Franc",
+     "minor_units": 0
+    }
+   ]
+  },
+  {
+   "code": "DM",
+   "name": "Dominica",
+   "iso_name": "DOMINICA",
+   "currencies": [
+    {
+     "code": "XCD",
+     "name": "East Caribbean Dollar",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "DO",
+   "name": "Dominican Republic",
+   "iso_name": "DOMINICAN REPUBLIC (THE)",
+   "currencies": [
+    {
+     "code": "DOP",
+     "name": "Dominican Peso",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "EC",
+   "name": "Ecuador",
+   "iso_name": "ECUADOR",
+   "currencies": [
+    {
+     "code": "USD",
+     "name": "US Dollar",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "EG",
+   "name": "Egypt",
+   "iso_name": "EGYPT",
+   "currencies": [
+    {
+     "code": "EGP",
+     "name": "Egyptian Pound",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "SV",
+   "name": "El Salvador",
+   "iso_name": "EL SALVADOR",
+   "currencies": [
+    {
+     "code": "SVC",
+     "name": "El Salvador Colon",
+     "minor_units": 2
+    },
+    {
+     "code": "USD",
+     "name": "US Dollar",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "GQ",
+   "name": "Equatorial Guinea",
+   "iso_name": "EQUATORIAL GUINEA",
+   "currencies": [
+    {
+     "code": "XAF",
+     "name": "CFA Franc BEAC",
+     "minor_units": 0
+    }
+   ]
+  },
+  {
+   "code": "ER",
+   "name": "Eritrea",
+   "iso_name": "ERITREA",
+   "currencies": [
+    {
+     "code": "ERN",
+     "name": "Nakfa",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "EE",
+   "name": "Estonia",
+   "iso_name": "ESTONIA",
+   "currencies": [
+    {
+     "code": "EUR",
+     "name": "Euro",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "SZ",
+   "name": "Eswatini",
+   "iso_name": "ESWATINI",
+   "currencies": [
+    {
+     "code": "SZL",
+     "name": "Lilangeni",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "ET",
+   "name": "Ethiopia",
+   "iso_name": "ETHIOPIA",
+   "currencies": [
+    {
+     "code": "ETB",
+     "name": "Ethiopian Birr",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "FK",
+   "name": "Falkland Islands (Malvinas)",
+   "iso_name": "FALKLAND ISLANDS (THE) [MALVINAS]",
+   "currencies": [
+    {
+     "code": "FKP",
+     "name": "Falkland Islands Pound",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "FO",
+   "name": "Faroe Islands",
+   "iso_name": "FAROE ISLANDS (THE)",
+   "currencies": [
+    {
+     "code": "DKK",
+     "name": "Danish Krone",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "FJ",
+   "name": "Fiji",
+   "iso_name": "FIJI",
+   "currencies": [
+    {
+     "code": "FJD",
+     "name": "Fiji Dollar",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "FI",
+   "name": "Finland",
+   "iso_name": "FINLAND",
+   "currencies": [
+    {
+     "code": "EUR",
+     "name": "Euro",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "FR",
+   "name": "France",
+   "iso_name": "FRANCE",
+   "currencies": [
+    {
+     "code": "EUR",
+     "name": "Euro",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "GF",
+   "name": "French Guiana",
+   "iso_name": "FRENCH GUIANA",
+   "currencies": [
+    {
+     "code": "EUR",
+     "name": "Euro",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "PF",
+   "name": "French Polynesia",
+   "iso_name": "FRENCH POLYNESIA",
+   "currencies": [
+    {
+     "code": "XPF",
+     "name": "CFP Franc",
+     "minor_units": 0
+    }
+   ]
+  },
+  {
+   "code": "TF",
+   "name": "French Southern Territories",
+   "iso_name": "FRENCH SOUTHERN TERRITORIES (THE)",
+   "currencies": [
+    {
+     "code": "EUR",
+     "name": "Euro",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "GA",
+   "name": "Gabon",
+   "iso_name": "GABON",
+   "currencies": [
+    {
+     "code": "XAF",
+     "name": "CFA Franc BEAC",
+     "minor_units": 0
+    }
+   ]
+  },
+  {
+   "code": "GM",
+   "name": "Gambia",
+   "iso_name": "GAMBIA (THE)",
+   "currencies": [
+    {
+     "code": "GMD",
+     "name": "Dalasi",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "GE",
+   "name": "Georgia",
+   "iso_name": "GEORGIA",
+   "currencies": [
+    {
+     "code": "GEL",
+     "name": "Lari",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "DE",
+   "name": "Germany",
+   "iso_name": "GERMANY",
+   "currencies": [
+    {
+     "code": "EUR",
+     "name": "Euro",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "GH",
+   "name": "Ghana",
+   "iso_name": "GHANA",
+   "currencies": [
+    {
+     "code": "GHS",
+     "name": "Ghana Cedi",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "GI",
+   "name": "Gibraltar",
+   "iso_name": "GIBRALTAR",
+   "currencies": [
+    {
+     "code": "GIP",
+     "name": "Gibraltar Pound",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "GR",
+   "name": "Greece",
+   "iso_name": "GREECE",
+   "currencies": [
+    {
+     "code": "EUR",
+     "name": "Euro",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "GL",
+   "name": "Greenland",
+   "iso_name": "GREENLAND",
+   "currencies": [
+    {
+     "code": "DKK",
+     "name": "Danish Krone",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "GD",
+   "name": "Grenada",
+   "iso_name": "GRENADA",
+   "currencies": [
+    {
+     "code": "XCD",
+     "name": "East Caribbean Dollar",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "GP",
+   "name": "Guadeloupe",
+   "iso_name": "GUADELOUPE",
+   "currencies": [
+    {
+     "code": "EUR",
+     "name": "Euro",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "GU",
+   "name": "Guam",
+   "iso_name": "GUAM",
+   "currencies": [
+    {
+     "code": "USD",
+     "name": "US Dollar",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "GT",
+   "name": "Guatemala",
+   "iso_name": "GUATEMALA",
+   "currencies": [
+    {
+     "code": "GTQ",
+     "name": "Quetzal",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "GG",
+   "name": "Guernsey",
+   "iso_name": "GUERNSEY",
+   "currencies": [
+    {
+     "code": "GBP",
+     "name": "Pound Sterling",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "GN",
+   "name": "Guinea",
+   "iso_name": "GUINEA",
+   "currencies": [
+    {
+     "code": "GNF",
+     "name": "Guinean Franc",
+     "minor_units": 0
+    }
+   ]
+  },
+  {
+   "code": "GW",
+   "name": "Guinea-Bissau",
+   "iso_name": "GUINEA-BISSAU",
+   "currencies": [
+    {
+     "code": "XOF",
+     "name": "CFA Franc BCEAO",
+     "minor_units": 0
+    }
+   ]
+  },
+  {
+   "code": "GY",
+   "name": "Guyana",
+   "iso_name": "GUYANA",
+   "currencies": [
+    {
+     "code": "GYD",
+     "name": "Guyana Dollar",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "HT",
+   "name": "Haiti",
+   "iso_name": "HAITI",
+   "currencies": [
+    {
+     "code": "HTG",
+     "name": "Gourde",
+     "minor_units": 2
+    },
+    {
+     "code": "USD",
+     "name": "US Dollar",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "HM",
+   "name": "Heard Island and McDonald Islands",
+   "iso_name": "HEARD ISLAND AND McDONALD ISLANDS",
+   "currencies": [
+    {
+     "code": "AUD",
+     "name": "Australian Dollar",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "VA",
+   "name": "Holy See (Vatican City State)",
+   "iso_name": "HOLY SEE (THE)",
+   "currencies": [
+    {
+     "code": "EUR",
+     "name": "Euro",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "HN",
+   "name": "Honduras",
+   "iso_name": "HONDURAS",
+   "currencies": [
+    {
+     "code": "HNL",
+     "name": "Lempira",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "HK",
+   "name": "Hong Kong",
+   "iso_name": "HONG KONG",
+   "currencies": [
+    {
+     "code": "HKD",
+     "name": "Hong Kong Dollar",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "HU",
+   "name": "Hungary",
+   "iso_name": "HUNGARY",
+   "currencies": [
+    {
+     "code": "HUF",
+     "name": "Forint",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "IS",
+   "name": "Iceland",
+   "iso_name": "ICELAND",
+   "currencies": [
+    {
+     "code": "ISK",
+     "name": "Iceland Krona",
+     "minor_units": 0
+    }
+   ]
+  },
+  {
+   "code": "IN",
+   "name": "India",
+   "iso_name": "INDIA",
+   "currencies": [
+    {
+     "code": "INR",
+     "name": "Indian Rupee",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "ID",
+   "name": "Indonesia",
+   "iso_name": "INDONESIA",
+   "currencies": [
+    {
+     "code": "IDR",
+     "name": "Rupiah",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "IR",
+   "name": "Iran",
+   "iso_name": "IRAN (ISLAMIC REPUBLIC OF)",
+   "currencies": [
+    {
+     "code": "IRR",
+     "name": "Iranian Rial",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "IQ",
+   "name": "Iraq",
+   "iso_name": "IRAQ",
+   "currencies": [
+    {
+     "code": "IQD",
+     "name": "Iraqi Dinar",
+     "minor_units": 3
+    }
+   ]
+  },
+  {
+   "code": "IE",
+   "name": "Ireland",
+   "iso_name": "IRELAND",
+   "currencies": [
+    {
+     "code": "EUR",
+     "name": "Euro",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "IM",
+   "name": "Isle of Man",
+   "iso_name": "ISLE OF MAN",
+   "currencies": [
+    {
+     "code": "GBP",
+     "name": "Pound Sterling",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "IL",
+   "name": "Israel",
+   "iso_name": "ISRAEL",
+   "currencies": [
+    {
+     "code": "ILS",
+     "name": "New Israeli Sheqel",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "IT",
+   "name": "Italy",
+   "iso_name": "ITALY",
+   "currencies": [
+    {
+     "code": "EUR",
+     "name": "Euro",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "JM",
+   "name": "Jamaica",
+   "iso_name": "JAMAICA",
+   "currencies": [
+    {
+     "code": "JMD",
+     "name": "Jamaican Dollar",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "JP",
+   "name": "Japan",
+   "iso_name": "JAPAN",
+   "currencies": [
+    {
+     "code": "JPY",
+     "name": "Yen",
+     "minor_units": 0
+    }
+   ]
+  },
+  {
+   "code": "JE",
+   "name": "Jersey",
+   "iso_name": "JERSEY",
+   "currencies": [
+    {
+     "code": "GBP",
+     "name": "Pound Sterling",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "JO",
+   "name": "Jordan",
+   "iso_name": "JORDAN",
+   "currencies": [
+    {
+     "code": "JOD",
+     "name": "Jordanian Dinar",
+     "minor_units": 3
+    }
+   ]
+  },
+  {
+   "code": "KZ",
+   "name": "Kazakhstan",
+   "iso_name": "KAZAKHSTAN",
+   "currencies": [
+    {
+     "code": "KZT",
+     "name": "Tenge",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "KE",
+   "name": "Kenya",
+   "iso_name": "KENYA",
+   "currencies": [
+    {
+     "code": "KES",
+     "name": "Kenyan Shilling",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "KI",
+   "name": "Kiribati",
+   "iso_name": "KIRIBATI",
+   "currencies": [
+    {
+     "code": "AUD",
+     "name": "Australian Dollar",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "KW",
+   "name": "Kuwait",
+   "iso_name": "KUWAIT",
+   "currencies": [
+    {
+     "code": "KWD",
+     "name": "Kuwaiti Dinar",
+     "minor_units": 3
+    }
+   ]
+  },
+  {
+   "code": "KG",
+   "name": "Kyrgyzstan",
+   "iso_name": "KYRGYZSTAN",
+   "currencies": [
+    {
+     "code": "KGS",
+     "name": "Som",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "LA",
+   "name": "Laos",
+   "iso_name": "LAO PEOPLE’S DEMOCRATIC REPUBLIC (THE)",
+   "currencies": [
+    {
+     "code": "LAK",
+     "name": "Lao Kip",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "LV",
+   "name": "Latvia",
+   "iso_name": "LATVIA",
+   "currencies": [
+    {
+     "code": "EUR",
+     "name": "Euro",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "LB",
+   "name": "Lebanon",
+   "iso_name": "LEBANON",
+   "currencies": [
+    {
+     "code": "LBP",
+     "name": "Lebanese Pound",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "LS",
+   "name": "Lesotho",
+   "iso_name": "LESOTHO",
+   "currencies": [
+    {
+     "code": "LSL",
+     "name": "Loti",
+     "minor_units": 2
+    },
+    {
+     "code": "ZAR",
+     "name": "Rand",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "LR",
+   "name": "Liberia",
+   "iso_name": "LIBERIA",
+   "currencies": [
+    {
+     "code": "LRD",
+     "name": "Liberian Dollar",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "LY",
+   "name": "Libya",
+   "iso_name": "LIBYA",
+   "currencies": [
+    {
+     "code": "LYD",
+     "name": "Libyan Dinar",
+     "minor_units": 3
+    }
+   ]
+  },
+  {
+   "code": "LI",
+   "name": "Liechtenstein",
+   "iso_name": "LIECHTENSTEIN",
+   "currencies": [
+    {
+     "code": "CHF",
+     "name": "Swiss Franc",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "LT",
+   "name": "Lithuania",
+   "iso_name": "LITHUANIA",
+   "currencies": [
+    {
+     "code": "EUR",
+     "name": "Euro",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "LU",
+   "name": "Luxembourg",
+   "iso_name": "LUXEMBOURG",
+   "currencies": [
+    {
+     "code": "EUR",
+     "name": "Euro",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "MO",
+   "name": "Macao",
+   "iso_name": "MACAO",
+   "currencies": [
+    {
+     "code": "MOP",
+     "name": "Pataca",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "MG",
+   "name": "Madagascar",
+   "iso_name": "MADAGASCAR",
+   "currencies": [
+    {
+     "code": "MGA",
+     "name": "Malagasy Ariary",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "MW",
+   "name": "Malawi",
+   "iso_name": "MALAWI",
+   "currencies": [
+    {
+     "code": "MWK",
+     "name": "Malawi Kwacha",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "MY",
+   "name": "Malaysia",
+   "iso_name": "MALAYSIA",
+   "currencies": [
+    {
+     "code": "MYR",
+     "name": "Malaysian Ringgit",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "MV",
+   "name": "Maldives",
+   "iso_name": "MALDIVES",
+   "currencies": [
+    {
+     "code": "MVR",
+     "name": "Rufiyaa",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "ML",
+   "name": "Mali",
+   "iso_name": "MALI",
+   "currencies": [
+    {
+     "code": "XOF",
+     "name": "CFA Franc BCEAO",
+     "minor_units": 0
+    }
+   ]
+  },
+  {
+   "code": "MT",
+   "name": "Malta",
+   "iso_name": "MALTA",
+   "currencies": [
+    {
+     "code": "EUR",
+     "name": "Euro",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "MH",
+   "name": "Marshall Islands",
+   "iso_name": "MARSHALL ISLANDS (THE)",
+   "currencies": [
+    {
+     "code": "USD",
+     "name": "US Dollar",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "MQ",
+   "name": "Martinique",
+   "iso_name": "MARTINIQUE",
+   "currencies": [
+    {
+     "code": "EUR",
+     "name": "Euro",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "MR",
+   "name": "Mauritania",
+   "iso_name": "MAURITANIA",
+   "currencies": [
+    {
+     "code": "MRU",
+     "name": "Ouguiya",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "MU",
+   "name": "Mauritius",
+   "iso_name": "MAURITIUS",
+   "currencies": [
+    {
+     "code": "MUR",
+     "name": "Mauritius Rupee",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "YT",
+   "name": "Mayotte",
+   "iso_name": "MAYOTTE",
+   "currencies": [
+    {
+     "code": "EUR",
+     "name": "Euro",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "MX",
+   "name": "Mexico",
+   "iso_name": "MEXICO",
+   "currencies": [
+    {
+     "code": "MXN",
+     "name": "Mexican Peso",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "FM",
+   "name": "Micronesia",
+   "iso_name": "MICRONESIA (FEDERATED STATES OF)",
+   "currencies": [
+    {
+     "code": "USD",
+     "name": "US Dollar",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "MD",
+   "name": "Moldova",
+   "iso_name": "MOLDOVA (THE REPUBLIC OF)",
+   "currencies": [
+    {
+     "code": "MDL",
+     "name": "Moldovan Leu",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "MC",
+   "name": "Monaco",
+   "iso_name": "MONACO",
+   "currencies": [
+    {
+     "code": "EUR",
+     "name": "Euro",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "MN",
+   "name": "Mongolia",
+   "iso_name": "MONGOLIA",
+   "currencies": [
+    {
+     "code": "MNT",
+     "name": "Tugrik",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "ME",
+   "name": "Montenegro",
+   "iso_name": "MONTENEGRO",
+   "currencies": [
+    {
+     "code": "EUR",
+     "name": "Euro",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "MS",
+   "name": "Montserrat",
+   "iso_name": "MONTSERRAT",
+   "currencies": [
+    {
+     "code": "XCD",
+     "name": "East Caribbean Dollar",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "MA",
+   "name": "Morocco",
+   "iso_name": "MOROCCO",
+   "currencies": [
+    {
+     "code": "MAD",
+     "name": "Moroccan Dirham",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "MZ",
+   "name": "Mozambique",
+   "iso_name": "MOZAMBIQUE",
+   "currencies": [
+    {
+     "code": "MZN",
+     "name": "Mozambique Metical",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "MM",
+   "name": "Myanmar",
+   "iso_name": "MYANMAR",
+   "currencies": [
+    {
+     "code": "MMK",
+     "name": "Kyat",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "NA",
+   "name": "Namibia",
+   "iso_name": "NAMIBIA",
+   "currencies": [
+    {
+     "code": "NAD",
+     "name": "Namibia Dollar",
+     "minor_units": 2
+    },
+    {
+     "code": "ZAR",
+     "name": "Rand",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "NR",
+   "name": "Nauru",
+   "iso_name": "NAURU",
+   "currencies": [
+    {
+     "code": "AUD",
+     "name": "Australian Dollar",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "NP",
+   "name": "Nepal",
+   "iso_name": "NEPAL",
+   "currencies": [
+    {
+     "code": "NPR",
+     "name": "Nepalese Rupee",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "NL",
+   "name": "Netherlands",
+   "iso_name": "NETHERLANDS (THE)",
+   "currencies": [
+    {
+     "code": "EUR",
+     "name": "Euro",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "NC",
+   "name": "New Caledonia",
+   "iso_name": "NEW CALEDONIA",
+   "currencies": [
+    {
+     "code": "XPF",
+     "name": "CFP Franc",
+     "minor_units": 0
+    }
+   ]
+  },
+  {
+   "code": "NZ",
+   "name": "New Zealand",
+   "iso_name": "NEW ZEALAND",
+   "currencies": [
+    {
+     "code": "NZD",
+     "name": "New Zealand Dollar",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "NI",
+   "name": "Nicaragua",
+   "iso_name": "NICARAGUA",
+   "currencies": [
+    {
+     "code": "NIO",
+     "name": "Cordoba Oro",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "NE",
+   "name": "Niger",
+   "iso_name": "NIGER (THE)",
+   "currencies": [
+    {
+     "code": "XOF",
+     "name": "CFA Franc BCEAO",
+     "minor_units": 0
+    }
+   ]
+  },
+  {
+   "code": "NG",
+   "name": "Nigeria",
+   "iso_name": "NIGERIA",
+   "currencies": [
+    {
+     "code": "NGN",
+     "name": "Naira",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "NU",
+   "name": "Niue",
+   "iso_name": "NIUE",
+   "currencies": [
+    {
+     "code": "NZD",
+     "name": "New Zealand Dollar",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "NF",
+   "name": "Norfolk Island",
+   "iso_name": "NORFOLK ISLAND",
+   "currencies": [
+    {
+     "code": "AUD",
+     "name": "Australian Dollar",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "KP",
+   "name": "North Korea",
+   "iso_name": "KOREA (THE DEMOCRATIC PEOPLE’S REPUBLIC OF)",
+   "currencies": [
+    {
+     "code": "KPW",
+     "name": "North Korean Won",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "MK",
+   "name": "North Macedonia",
+   "iso_name": "NORTH MACEDONIA",
+   "currencies": [
+    {
+     "code": "MKD",
+     "name": "Denar",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "MP",
+   "name": "Northern Mariana Islands",
+   "iso_name": "NORTHERN MARIANA ISLANDS (THE)",
+   "currencies": [
+    {
+     "code": "USD",
+     "name": "US Dollar",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "NO",
+   "name": "Norway",
+   "iso_name": "NORWAY",
+   "currencies": [
+    {
+     "code": "NOK",
+     "name": "Norwegian Krone",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "OM",
+   "name": "Oman",
+   "iso_name": "OMAN",
+   "currencies": [
+    {
+     "code": "OMR",
+     "name": "Rial Omani",
+     "minor_units": 3
+    }
+   ]
+  },
+  {
+   "code": "PK",
+   "name": "Pakistan",
+   "iso_name": "PAKISTAN",
+   "currencies": [
+    {
+     "code": "PKR",
+     "name": "Pakistan Rupee",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "PW",
+   "name": "Palau",
+   "iso_name": "PALAU",
+   "currencies": [
+    {
+     "code": "USD",
+     "name": "US Dollar",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "PA",
+   "name": "Panama",
+   "iso_name": "PANAMA",
+   "currencies": [
+    {
+     "code": "PAB",
+     "name": "Balboa",
+     "minor_units": 2
+    },
+    {
+     "code": "USD",
+     "name": "US Dollar",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "PG",
+   "name": "Papua New Guinea",
+   "iso_name": "PAPUA NEW GUINEA",
+   "currencies": [
+    {
+     "code": "PGK",
+     "name": "Kina",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "PY",
+   "name": "Paraguay",
+   "iso_name": "PARAGUAY",
+   "currencies": [
+    {
+     "code": "PYG",
+     "name": "Guarani",
+     "minor_units": 0
+    }
+   ]
+  },
+  {
+   "code": "PE",
+   "name": "Peru",
+   "iso_name": "PERU",
+   "currencies": [
+    {
+     "code": "PEN",
+     "name": "Sol",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "PH",
+   "name": "Philippines",
+   "iso_name": "PHILIPPINES (THE)",
+   "currencies": [
+    {
+     "code": "PHP",
+     "name": "Philippine Peso",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "PN",
+   "name": "Pitcairn",
+   "iso_name": "PITCAIRN",
+   "currencies": [
+    {
+     "code": "NZD",
+     "name": "New Zealand Dollar",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "PL",
+   "name": "Poland",
+   "iso_name": "POLAND",
+   "currencies": [
+    {
+     "code": "PLN",
+     "name": "Zloty",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "PT",
+   "name": "Portugal",
+   "iso_name": "PORTUGAL",
+   "currencies": [
+    {
+     "code": "EUR",
+     "name": "Euro",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "PR",
+   "name": "Puerto Rico",
+   "iso_name": "PUERTO RICO",
+   "currencies": [
+    {
+     "code": "USD",
+     "name": "US Dollar",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "QA",
+   "name": "Qatar",
+   "iso_name": "QATAR",
+   "currencies": [
+    {
+     "code": "QAR",
+     "name": "Qatari Rial",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "RO",
+   "name": "Romania",
+   "iso_name": "ROMANIA",
+   "currencies": [
+    {
+     "code": "RON",
+     "name": "Romanian Leu",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "RU",
+   "name": "Russia",
+   "iso_name": "RUSSIAN FEDERATION (THE)",
+   "currencies": [
+    {
+     "code": "RUB",
+     "name": "Russian Ruble",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "RW",
+   "name": "Rwanda",
+   "iso_name": "RWANDA",
+   "currencies": [
+    {
+     "code": "RWF",
+     "name": "Rwanda Franc",
+     "minor_units": 0
+    }
+   ]
+  },
+  {
+   "code": "RE",
+   "name": "Réunion",
+   "iso_name": "RÉUNION",
+   "currencies": [
+    {
+     "code": "EUR",
+     "name": "Euro",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "BL",
+   "name": "Saint Barthélemy",
+   "iso_name": "SAINT BARTHÉLEMY",
+   "currencies": [
+    {
+     "code": "EUR",
+     "name": "Euro",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "SH",
+   "name": "Saint Helena, Ascension and Tristan da Cunha",
+   "iso_name": "SAINT HELENA, ASCENSION AND TRISTAN DA CUNHA",
+   "currencies": [
+    {
+     "code": "SHP",
+     "name": "Saint Helena Pound",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "KN",
+   "name": "Saint Kitts and Nevis",
+   "iso_name": "SAINT KITTS AND NEVIS",
+   "currencies": [
+    {
+     "code": "XCD",
+     "name": "East Caribbean Dollar",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "LC",
+   "name": "Saint Lucia",
+   "iso_name": "SAINT LUCIA",
+   "currencies": [
+    {
+     "code": "XCD",
+     "name": "East Caribbean Dollar",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "MF",
+   "name": "Saint Martin (French part)",
+   "iso_name": "SAINT MARTIN (FRENCH PART)",
+   "currencies": [
+    {
+     "code": "EUR",
+     "name": "Euro",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "PM",
+   "name": "Saint Pierre and Miquelon",
+   "iso_name": "SAINT PIERRE AND MIQUELON",
+   "currencies": [
+    {
+     "code": "EUR",
+     "name": "Euro",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "VC",
+   "name": "Saint Vincent and the Grenadines",
+   "iso_name": "SAINT VINCENT AND THE GRENADINES",
+   "currencies": [
+    {
+     "code": "XCD",
+     "name": "East Caribbean Dollar",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "WS",
+   "name": "Samoa",
+   "iso_name": "SAMOA",
+   "currencies": [
+    {
+     "code": "WST",
+     "name": "Tala",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "SM",
+   "name": "San Marino",
+   "iso_name": "SAN MARINO",
+   "currencies": [
+    {
+     "code": "EUR",
+     "name": "Euro",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "ST",
+   "name": "Sao Tome and Principe",
+   "iso_name": "SAO TOME AND PRINCIPE",
+   "currencies": [
+    {
+     "code": "STN",
+     "name": "Dobra",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "SA",
+   "name": "Saudi Arabia",
+   "iso_name": "SAUDI ARABIA",
+   "currencies": [
+    {
+     "code": "SAR",
+     "name": "Saudi Riyal",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "SN",
+   "name": "Senegal",
+   "iso_name": "SENEGAL",
+   "currencies": [
+    {
+     "code": "XOF",
+     "name": "CFA Franc BCEAO",
+     "minor_units": 0
+    }
+   ]
+  },
+  {
+   "code": "RS",
+   "name": "Serbia",
+   "iso_name": "SERBIA",
+   "currencies": [
+    {
+     "code": "RSD",
+     "name": "Serbian Dinar",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "SC",
+   "name": "Seychelles",
+   "iso_name": "SEYCHELLES",
+   "currencies": [
+    {
+     "code": "SCR",
+     "name": "Seychelles Rupee",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "SL",
+   "name": "Sierra Leone",
+   "iso_name": "SIERRA LEONE",
+   "currencies": [
+    {
+     "code": "SLE",
+     "name": "Leone",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "SG",
+   "name": "Singapore",
+   "iso_name": "SINGAPORE",
+   "currencies": [
+    {
+     "code": "SGD",
+     "name": "Singapore Dollar",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "SX",
+   "name": "Sint Maarten (Dutch part)",
+   "iso_name": "SINT MAARTEN (DUTCH PART)",
+   "currencies": [
+    {
+     "code": "XCG",
+     "name": "Caribbean Guilder",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "SK",
+   "name": "Slovakia",
+   "iso_name": "SLOVAKIA",
+   "currencies": [
+    {
+     "code": "EUR",
+     "name": "Euro",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "SI",
+   "name": "Slovenia",
+   "iso_name": "SLOVENIA",
+   "currencies": [
+    {
+     "code": "EUR",
+     "name": "Euro",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "SB",
+   "name": "Solomon Islands",
+   "iso_name": "SOLOMON ISLANDS",
+   "currencies": [
+    {
+     "code": "SBD",
+     "name": "Solomon Islands Dollar",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "SO",
+   "name": "Somalia",
+   "iso_name": "SOMALIA",
+   "currencies": [
+    {
+     "code": "SOS",
+     "name": "Somali Shilling",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "ZA",
+   "name": "South Africa",
+   "iso_name": "SOUTH AFRICA",
+   "currencies": [
+    {
+     "code": "ZAR",
+     "name": "Rand",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "KR",
+   "name": "South Korea",
+   "iso_name": "KOREA (THE REPUBLIC OF)",
+   "currencies": [
+    {
+     "code": "KRW",
+     "name": "Won",
+     "minor_units": 0
+    }
+   ]
+  },
+  {
+   "code": "SS",
+   "name": "South Sudan",
+   "iso_name": "SOUTH SUDAN",
+   "currencies": [
+    {
+     "code": "SSP",
+     "name": "South Sudanese Pound",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "ES",
+   "name": "Spain",
+   "iso_name": "SPAIN",
+   "currencies": [
+    {
+     "code": "EUR",
+     "name": "Euro",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "LK",
+   "name": "Sri Lanka",
+   "iso_name": "SRI LANKA",
+   "currencies": [
+    {
+     "code": "LKR",
+     "name": "Sri Lanka Rupee",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "SD",
+   "name": "Sudan",
+   "iso_name": "SUDAN (THE)",
+   "currencies": [
+    {
+     "code": "SDG",
+     "name": "Sudanese Pound",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "SR",
+   "name": "Suriname",
+   "iso_name": "SURINAME",
+   "currencies": [
+    {
+     "code": "SRD",
+     "name": "Surinam Dollar",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "SJ",
+   "name": "Svalbard and Jan Mayen",
+   "iso_name": "SVALBARD AND JAN MAYEN",
+   "currencies": [
+    {
+     "code": "NOK",
+     "name": "Norwegian Krone",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "SE",
+   "name": "Sweden",
+   "iso_name": "SWEDEN",
+   "currencies": [
+    {
+     "code": "SEK",
+     "name": "Swedish Krona",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "CH",
+   "name": "Switzerland",
+   "iso_name": "SWITZERLAND",
+   "currencies": [
+    {
+     "code": "CHF",
+     "name": "Swiss Franc",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "SY",
+   "name": "Syria",
+   "iso_name": "SYRIAN ARAB REPUBLIC",
+   "currencies": [
+    {
+     "code": "SYP",
+     "name": "Syrian Pound",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "TW",
+   "name": "Taiwan",
+   "iso_name": "TAIWAN (PROVINCE OF CHINA)",
+   "currencies": [
+    {
+     "code": "TWD",
+     "name": "New Taiwan Dollar",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "TJ",
+   "name": "Tajikistan",
+   "iso_name": "TAJIKISTAN",
+   "currencies": [
+    {
+     "code": "TJS",
+     "name": "Somoni",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "TZ",
+   "name": "Tanzania",
+   "iso_name": "TANZANIA, UNITED REPUBLIC OF",
+   "currencies": [
+    {
+     "code": "TZS",
+     "name": "Tanzanian Shilling",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "TH",
+   "name": "Thailand",
+   "iso_name": "THAILAND",
+   "currencies": [
+    {
+     "code": "THB",
+     "name": "Baht",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "TL",
+   "name": "Timor-Leste",
+   "iso_name": "TIMOR-LESTE",
+   "currencies": [
+    {
+     "code": "USD",
+     "name": "US Dollar",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "TG",
+   "name": "Togo",
+   "iso_name": "TOGO",
+   "currencies": [
+    {
+     "code": "XOF",
+     "name": "CFA Franc BCEAO",
+     "minor_units": 0
+    }
+   ]
+  },
+  {
+   "code": "TK",
+   "name": "Tokelau",
+   "iso_name": "TOKELAU",
+   "currencies": [
+    {
+     "code": "NZD",
+     "name": "New Zealand Dollar",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "TO",
+   "name": "Tonga",
+   "iso_name": "TONGA",
+   "currencies": [
+    {
+     "code": "TOP",
+     "name": "Pa’anga",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "TT",
+   "name": "Trinidad and Tobago",
+   "iso_name": "TRINIDAD AND TOBAGO",
+   "currencies": [
+    {
+     "code": "TTD",
+     "name": "Trinidad and Tobago Dollar",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "TN",
+   "name": "Tunisia",
+   "iso_name": "TUNISIA",
+   "currencies": [
+    {
+     "code": "TND",
+     "name": "Tunisian Dinar",
+     "minor_units": 3
+    }
+   ]
+  },
+  {
+   "code": "TM",
+   "name": "Turkmenistan",
+   "iso_name": "TURKMENISTAN",
+   "currencies": [
+    {
+     "code": "TMT",
+     "name": "Turkmenistan New Manat",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "TC",
+   "name": "Turks and Caicos Islands",
+   "iso_name": "TURKS AND CAICOS ISLANDS (THE)",
+   "currencies": [
+    {
+     "code": "USD",
+     "name": "US Dollar",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "TV",
+   "name": "Tuvalu",
+   "iso_name": "TUVALU",
+   "currencies": [
+    {
+     "code": "AUD",
+     "name": "Australian Dollar",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "TR",
+   "name": "Türkiye",
+   "iso_name": "TÜRKİYE",
+   "currencies": [
+    {
+     "code": "TRY",
+     "name": "Turkish Lira",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "UG",
+   "name": "Uganda",
+   "iso_name": "UGANDA",
+   "currencies": [
+    {
+     "code": "UGX",
+     "name": "Uganda Shilling",
+     "minor_units": 0
+    }
+   ]
+  },
+  {
+   "code": "UA",
+   "name": "Ukraine",
+   "iso_name": "UKRAINE",
+   "currencies": [
+    {
+     "code": "UAH",
+     "name": "Hryvnia",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "AE",
+   "name": "United Arab Emirates",
+   "iso_name": "UNITED ARAB EMIRATES (THE)",
+   "currencies": [
+    {
+     "code": "AED",
+     "name": "UAE Dirham",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "GB",
+   "name": "United Kingdom",
+   "iso_name": "UNITED KINGDOM OF GREAT BRITAIN AND NORTHERN IRELAND (THE)",
+   "currencies": [
+    {
+     "code": "GBP",
+     "name": "Pound Sterling",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "US",
+   "name": "United States",
+   "iso_name": "UNITED STATES OF AMERICA (THE)",
+   "currencies": [
+    {
+     "code": "USD",
+     "name": "US Dollar",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "UM",
+   "name": "United States Minor Outlying Islands",
+   "iso_name": "UNITED STATES MINOR OUTLYING ISLANDS (THE)",
+   "currencies": [
+    {
+     "code": "USD",
+     "name": "US Dollar",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "UY",
+   "name": "Uruguay",
+   "iso_name": "URUGUAY",
+   "currencies": [
+    {
+     "code": "UYU",
+     "name": "Peso Uruguayo",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "UZ",
+   "name": "Uzbekistan",
+   "iso_name": "UZBEKISTAN",
+   "currencies": [
+    {
+     "code": "UZS",
+     "name": "Uzbekistan Sum",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "VU",
+   "name": "Vanuatu",
+   "iso_name": "VANUATU",
+   "currencies": [
+    {
+     "code": "VUV",
+     "name": "Vatu",
+     "minor_units": 0
+    }
+   ]
+  },
+  {
+   "code": "VE",
+   "name": "Venezuela",
+   "iso_name": "VENEZUELA (BOLIVARIAN REPUBLIC OF)",
+   "currencies": [
+    {
+     "code": "VES",
+     "name": "Bolívar Soberano",
+     "minor_units": 2
+    },
+    {
+     "code": "VED",
+     "name": "Bolívar Soberano",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "VN",
+   "name": "Vietnam",
+   "iso_name": "VIET NAM",
+   "currencies": [
+    {
+     "code": "VND",
+     "name": "Dong",
+     "minor_units": 0
+    }
+   ]
+  },
+  {
+   "code": "VG",
+   "name": "Virgin Islands, British",
+   "iso_name": "VIRGIN ISLANDS (BRITISH)",
+   "currencies": [
+    {
+     "code": "USD",
+     "name": "US Dollar",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "VI",
+   "name": "Virgin Islands, U.S.",
+   "iso_name": "VIRGIN ISLANDS (U.S.)",
+   "currencies": [
+    {
+     "code": "USD",
+     "name": "US Dollar",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "WF",
+   "name": "Wallis and Futuna",
+   "iso_name": "WALLIS AND FUTUNA",
+   "currencies": [
+    {
+     "code": "XPF",
+     "name": "CFP Franc",
+     "minor_units": 0
+    }
+   ]
+  },
+  {
+   "code": "EH",
+   "name": "Western Sahara",
+   "iso_name": "WESTERN SAHARA",
+   "currencies": [
+    {
+     "code": "MAD",
+     "name": "Moroccan Dirham",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "YE",
+   "name": "Yemen",
+   "iso_name": "YEMEN",
+   "currencies": [
+    {
+     "code": "YER",
+     "name": "Yemeni Rial",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "ZM",
+   "name": "Zambia",
+   "iso_name": "ZAMBIA",
+   "currencies": [
+    {
+     "code": "ZMW",
+     "name": "Zambian Kwacha",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "ZW",
+   "name": "Zimbabwe",
+   "iso_name": "ZIMBABWE",
+   "currencies": [
+    {
+     "code": "ZWG",
+     "name": "Zimbabwe Gold",
+     "minor_units": 2
+    }
+   ]
+  },
+  {
+   "code": "AX",
+   "name": "Åland Islands",
+   "iso_name": "ÅLAND ISLANDS",
+   "currencies": [
+    {
+     "code": "EUR",
+     "name": "Euro",
+     "minor_units": 2
+    }
+   ]
+  }
+ ]
+}

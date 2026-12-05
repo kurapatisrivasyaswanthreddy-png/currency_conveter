@@ -15,9 +15,11 @@ It is built in phases. **Phase 1 (current): real-time currency converter.**
 | Feature | Status |
 |---|---|
 | FastAPI backend with Frankfurter API integration | ✅ |
-| Dynamic currency list (from the API, never hard-coded) | ✅ |
+| Simple flow: enter amount → pick **From country** and **To country** → press **Convert** | ✅ |
+| 246 countries with flags; currency per country from ISO 4217 (SIX Group) | ✅ |
+| Countries whose currency has no rate source are shown as "no rate" (never guessed) | ✅ |
 | Currency conversion using `Decimal` arithmetic | ✅ |
-| Swap currencies | ✅ |
+| Swap countries | ✅ |
 | Exchange rate + inverse rate display | ✅ |
 | Reference-rate date, retrieval timestamp, source | ✅ |
 | Optional historical date (weekend/holiday fallback is explained) | ✅ |
@@ -25,7 +27,7 @@ It is built in phases. **Phase 1 (current): real-time currency converter.**
 | Latest rates for popular currencies | ✅ |
 | Error handling (invalid input, provider timeout/offline, backend offline) | ✅ |
 | Responsive navy/white UI with blue and teal accents | ✅ |
-| 36 automated backend tests + 4 live API tests | ✅ |
+| 39 automated backend tests + 4 live API tests | ✅ |
 
 ---
 
@@ -35,6 +37,8 @@ It is built in phases. **Phase 1 (current): real-time currency converter.**
 globetax/
 ├── README.md                     ← this file
 ├── .gitignore
+├── start-dev.ps1                 ← Windows: install (first time) + start both servers
+├── start-dev.sh                  ← Ubuntu: install (first time) + start both servers
 ├── backend/                      ← Python / FastAPI API server
 │   ├── requirements.txt          ← runtime libraries (pinned versions)
 │   ├── requirements-dev.txt      ← + test libraries
@@ -46,15 +50,20 @@ globetax/
 │   │   │   ├── config.py         ← settings read from environment variables / .env
 │   │   │   ├── errors.py         ← error classes + uniform JSON error responses
 │   │   │   └── logging.py        ← log format
+│   │   ├── data/
+│   │   │   └── country_currencies.json ← country → currency snapshot (ISO 4217 + ISO 3166), with sources
 │   │   ├── services/
 │   │   │   ├── frankfurter.py    ← HTTP client for Frankfurter: timeouts, Decimal parsing, caching
+│   │   │   ├── countries.py      ← loads the country snapshot, picks the convertible currency
 │   │   │   └── money.py          ← pure Decimal maths: C = A × R, ISO 4217 rounding
 │   │   ├── schemas/currency.py   ← exact JSON response shapes (Pydantic models)
 │   │   └── api/
 │   │       ├── deps.py           ← shared helpers (currency-code validation)
 │   │       └── routes/
 │   │           ├── health.py     ← GET /api/health
-│   │           └── currency.py   ← GET /api/currencies, /api/exchange-rates, /api/convert
+│   │           └── currency.py   ← GET /api/countries, /api/currencies, /api/exchange-rates, /api/convert
+│   ├── scripts/
+│   │   └── build_country_data.py ← regenerates data/country_currencies.json from SIX + pycountry
 │   └── tests/
 │       ├── conftest.py           ← test fixtures (clearly labelled MOCK data, tests only)
 │       ├── test_money.py         ← Decimal precision + rounding
@@ -73,8 +82,8 @@ globetax/
         ├── index.css             ← Tailwind + GlobeTax design tokens
         ├── lib/api.ts            ← typed API client, timeouts, readable errors
         ├── lib/format.ts         ← number/date formatting on decimal strings
-        ├── hooks/                ← useCurrencies, useDebouncedValue
-        ├── components/           ← Layout (header/nav/footer), CurrencySelect, ErrorAlert
+        ├── hooks/useCountries.ts ← loads the country list
+        ├── components/           ← Layout, CountrySelect (searchable, with flags), Flag, ErrorAlert
         ├── features/converter/   ← ConversionResult (explanation), LatestRates
         └── pages/                ← ConverterPage, NotFoundPage
 ```
@@ -142,6 +151,27 @@ npm install
 
 ## 4. Running the app
 
+> **Important:** open the app at **http://localhost:5173** in your browser.
+> Double-clicking `frontend/index.html` will NOT work: the page needs the dev server
+> and the backend to be running.
+
+### Easiest: one command
+
+From the `globetax` folder:
+
+Windows (PowerShell):
+```powershell
+.\start-dev.ps1
+```
+Ubuntu:
+```bash
+bash start-dev.sh
+```
+The first run installs everything (a few minutes). The backend starts on port 8000 and the
+frontend on port 5173. Then open **http://localhost:5173**.
+
+### Manual: two terminals
+
 You need **two terminals**, one for each server.
 
 **Terminal 1: backend**
@@ -177,20 +207,21 @@ Open **http://localhost:5173**.
 
 | # | Do this | Expected result |
 |---|---|---|
-| 1 | Open the page | "100 USD = … EUR" appears within about a second. Latest rates table on the right. |
-| 2 | Look under the result | Reference-rate date (the last ECB working day), "Retrieved by GlobeTax" time, source link. |
-| 3 | Read "How this was calculated" | Formula `C = A × R`, values of A and R, exact result, rounding rule, final amount. |
-| 4 | Type `1,250.50` as the amount | Result updates; commas are accepted. |
-| 5 | Type `12abc` | Red hint: "Enter a positive number…". No request is sent. |
-| 6 | Click the **To** picker and type `yen`, press Enter | JPY selected; the result has **no decimals** (JPY has 0 minor units). |
-| 7 | Click the swap button (⇄) | From and To are exchanged and the result recalculates. |
-| 8 | Click a row in "Latest rates" | That currency becomes the **To** currency. |
-| 9 | Set rate date to `13/01/2024` (a Saturday) | Reference-rate date shows 12 Jan 2024, plus an amber note explaining why. |
-| 10 | Click **Use latest rate** | Back to the latest rate. |
-| 11 | Click **Refresh** | Rates are fetched again (spinner on the button). |
-| 12 | Stop the backend (Ctrl + C in Terminal 1) and reload | Red alert "Cannot reach the GlobeTax backend…" with a Retry button. |
-| 13 | Start the backend again, click **Retry** | The converter works again. |
-| 14 | Narrow the browser window or use phone view (F12 → device toolbar) | Layout stacks into one column; nothing overflows. |
+| 1 | Open the page | Amount box, **From country** (United States), **To country** (India), a blue **Convert** button. Latest rates on the right. |
+| 2 | Press **Convert** with the amount empty | Red hint "Enter an amount." Nothing is calculated. |
+| 3 | Type `1000`, press **Convert** (or Enter) | "1,000 USD = … INR" with both flags, within about a second. |
+| 4 | Read "How this was calculated" | Formula `C = A × R`, values of A and R, exact result, rounding rule, final amount. |
+| 5 | Look at the date boxes | Reference-rate date (the last ECB working day) and the "Retrieved by GlobeTax" time. |
+| 6 | Click **To country**, type `germ`, press Enter | Germany (EUR) selected. A blue hint says "You changed the inputs. Press Convert…". |
+| 7 | Press **Convert** | Result updates to EUR. |
+| 8 | Click the swap button (⇄), then **Convert** | Germany → United States; the amount is now in EUR. |
+| 9 | Open a picker and type `nigeria` | Nigeria is listed but greyed out with "no rate" (its currency NGN has no rate source yet). |
+| 10 | Pick **Japan**, press **Convert** | The result has **no decimals** (JPY has 0 minor units). |
+| 11 | Type `12abc` and press **Convert** | Red hint "Enter a positive number…". No request is sent. |
+| 12 | Click "Use a past date…", choose `13/01/2024` (a Saturday), **Convert** | Reference-rate date 12 Jan 2024, plus an amber note explaining why. |
+| 13 | Stop the backend and reload | Red alert "Cannot reach the GlobeTax backend…" with a Retry button. |
+| 14 | Start the backend again, click **Retry** | Countries load again. |
+| 15 | Narrow the window or use phone view (F12 → device toolbar) | Layout stacks into one column; nothing overflows. |
 
 API documentation (interactive): **http://127.0.0.1:8000/docs**
 
@@ -198,6 +229,7 @@ API documentation (interactive): **http://127.0.0.1:8000/docs**
 
 ```bash
 curl "http://127.0.0.1:8000/api/health"
+curl "http://127.0.0.1:8000/api/countries"
 curl "http://127.0.0.1:8000/api/currencies"
 curl "http://127.0.0.1:8000/api/exchange-rates?base=USD&symbols=EUR,INR"
 curl "http://127.0.0.1:8000/api/convert?from=USD&to=EUR&amount=100"
@@ -250,7 +282,7 @@ From `backend` with the virtual environment active:
 ```bash
 pytest
 ```
-Expected: `36 passed, 4 skipped`. The 4 skipped are the live tests.
+Expected: `39 passed, 4 skipped`. The 4 skipped are the live tests.
 
 Live tests against the real Frankfurter API (needs internet):
 
@@ -300,7 +332,21 @@ The running application never uses them; it always calls the real API.
 | Source | Used for | Coverage | Update frequency | Notes |
 |---|---|---|---|---|
 | [Frankfurter](https://frankfurter.dev/) (`api.frankfurter.dev/v1`) | Exchange rates, currency list | About 30 currencies (ECB reference set) | Once per working day, around 16:00 CET | Free, no API key. Reference rates, not retail/bank rates. |
-| ISO 4217 ([SIX Group](https://www.six-group.com/)) | Decimal places per currency for rounding | Frankfurter's currencies | Changes rarely | Table in `backend/app/services/money.py`. Unknown codes fall back to 2 decimals and are flagged. |
+| ISO 4217 List One ([SIX Group](https://www.six-group.com/en/products-services/financial-information/data-standards.html)), published 2026-09-17 | Which currency each country uses | 246 countries and territories | Updated by SIX when currencies change | Snapshot in `backend/app/data/country_currencies.json`, with source and generation date inside. |
+| ISO 3166-1 via [pycountry](https://pypi.org/project/pycountry/) 26.2.16 | Country codes (for flags) and display names | All ISO countries | Package releases | Used only when building the snapshot. |
+| ISO 4217 minor units (SIX Group) | Decimal places per currency for rounding | Frankfurter's currencies | Changes rarely | Table in `backend/app/services/money.py`. Unknown codes fall back to 2 decimals and are flagged. |
+| [country-flag-icons](https://www.npmjs.com/package/country-flag-icons) (MIT) | Flag images | ~265 flags | Package releases | Bundled offline, no external requests. |
+
+**Refreshing the country data** (from `backend`, venv active):
+```bash
+python scripts/build_country_data.py
+```
+It downloads the latest ISO 4217 list from SIX and prints anything it could not match.
+
+**Why some countries show "no rate":** the country data covers 246 countries, but
+Frankfurter publishes rates for only ~30 currencies. Today 105 countries can be converted
+(including the eurozone and other countries that use USD, EUR, INR and so on). The rest are shown but
+cannot be selected, so GlobeTax never makes up a rate.
 
 Frankfurter **does not** cover every world currency. Wider coverage is planned through
 additional verified sources in later phases. GlobeTax will always say which source a number came from.

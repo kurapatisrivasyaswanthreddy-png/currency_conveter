@@ -9,6 +9,11 @@ const apiTarget = process.env.VITE_DEV_API_TARGET ?? "http://127.0.0.1:8000";
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  build: {
+    // Keep flag SVGs as separate files (loaded only when shown) instead of inlining
+    // all ~265 of them into the JavaScript bundle.
+    assetsInlineLimit: (file) => (file.includes("country-flag-icons") ? false : undefined),
+  },
   server: {
     port: 5173,
     proxy: {

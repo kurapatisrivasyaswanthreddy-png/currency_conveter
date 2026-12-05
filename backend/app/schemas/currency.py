@@ -43,6 +43,38 @@ class CurrenciesResponse(BaseModel):
     source: SourceInfo
 
 
+class CountryCurrency(BaseModel):
+    code: str
+    name: str
+    minor_units: int | None
+
+
+class Country(BaseModel):
+    code: str = Field(examples=["IN"], description="ISO 3166-1 alpha-2 code")
+    name: str = Field(examples=["India"])
+    currencies: list[CountryCurrency] = Field(description="Currencies in use (ISO 4217)")
+    rate_currency: str | None = Field(
+        description="Currency GlobeTax converts with; null if the rate source does not cover it"
+    )
+    rate_available: bool
+    note: str | None = None
+
+
+class DataSourceRef(BaseModel):
+    name: str
+    url: str
+    published: str | None = None
+    version: str | None = None
+
+
+class CountriesResponse(BaseModel):
+    count: int
+    available_count: int
+    countries: list[Country]
+    sources: list[DataSourceRef]
+    data_generated_at: str
+
+
 class RateItem(BaseModel):
     currency: str
     name: str | None = None

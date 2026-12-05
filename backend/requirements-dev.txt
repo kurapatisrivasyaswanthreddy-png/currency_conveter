@@ -1,3 +1,5 @@
 # Development / testing dependencies
 -r requirements.txt
 pytest==9.2.0
+# Only used by scripts/build_country_data.py (not needed to run the app)
+pycountry==26.2.16

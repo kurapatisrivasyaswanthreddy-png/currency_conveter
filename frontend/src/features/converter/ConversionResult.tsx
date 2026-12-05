@@ -1,21 +1,33 @@
 import { CalendarDays, Clock, Database, Info } from "lucide-react";
 
-import type { ConversionResponse } from "../../lib/api";
+import { Flag } from "../../components/Flag";
 import { formatCalendarDate, formatDateTime, formatDecimal, trimZeros } from "../../lib/format";
+import type { ConversionView } from "../../pages/ConverterPage";
 
 interface Props {
-  result: ConversionResponse;
+  view: ConversionView;
   stale: boolean;
 }
 
 /** The converted amount plus a step-by-step explanation of how it was calculated. */
-export function ConversionResult({ result, stale }: Props) {
-  const r = result;
+export function ConversionResult({ view, stale }: Props) {
+  const { result: r, fromCountry, toCountry } = view;
+  const extraNotes = [fromCountry, toCountry]
+    .filter((c, i, arr) => c.note && arr.findIndex((x) => x.code === c.code) === i)
+    .map((c) => `${c.name}: ${c.note}`);
+  const notes = [...r.notes, ...extraNotes];
   return (
     <div className={`transition-opacity ${stale ? "opacity-50" : ""}`} aria-busy={stale}>
       {/* Headline result */}
       <div aria-live="polite" className="rounded-xl bg-navy-900 px-5 py-5 text-white">
-        <p className="text-sm text-slate-300">
+        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-slate-300">
+          <Flag code={fromCountry.code} />
+          {fromCountry.name}
+          <span aria-hidden>→</span>
+          <Flag code={toCountry.code} />
+          {toCountry.name}
+        </p>
+        <p className="mt-2 text-sm text-slate-300">
           {formatDecimal(r.amount)} {r.from_currency} =
         </p>
         <p className="mt-1 text-3xl font-semibold tracking-tight tabular-nums sm:text-4xl">
@@ -101,9 +113,9 @@ export function ConversionResult({ result, stale }: Props) {
         </table>
       </section>
 
-      {r.notes.length > 0 && (
+      {notes.length > 0 && (
         <ul className="mt-4 space-y-2">
-          {r.notes.map((note) => (
+          {notes.map((note) => (
             <li key={note} className="flex gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
               <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
               {note}
