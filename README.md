@@ -1,4 +1,4 @@
-﻿# GlobeTax
+# GlobeTax
 
 **Explainable Global Currency Conversion and Cross-Border Tax Intelligence Platform**
 
@@ -19,7 +19,7 @@ Phase 3 (country & tax-rule database).**
 | Simple flow: enter amount â†’ pick **From country** and **To country** â†’ press **Convert** | âœ… |
 | **Converted amount + tax = total**, with every step explained | âœ… |
 | Verified VAT for the 27 EU countries, **live from the European Commission (TEDB)** | âœ… |
-| Destination tax for 30 more countries (UK, India, Japan, Canada, Australia, TÃ¼rkiye, Thailand, â€¦) from **official government sources**, with source link, in-force date and check date | âœ… |
+| Destination tax for 36 more countries (UK, India, Japan, Canada, Australia, TÃ¼rkiye, Thailand, â€¦) from **official government sources**, with source link, in-force date and check date | âœ… |
 | "tax âœ“" / "no VAT" badges in the country picker; result shows the country name with the tax and total | âœ… |
 | All 246 countries convertible: ECB rates first, market-rate fallback (labelled) for other currencies | âœ… |
 | Only exact rates from official sources; no estimated or third-party (PwC) tax rates (removed in Phase 3) | âœ… |
@@ -473,7 +473,7 @@ uses each currency's decimal places from the SIX ISO 4217 list (e.g. VND 0, KWD 
 **How the destination tax is found** (in this order):
 
 1. **EU (27 countries):** live from the European Commission TEDB (above).
-2. **Stored official rules (30 countries, plus 5 with no national VAT):** the `tax_rules` database
+2. **Stored official rules (36 countries, plus 5 with no national VAT):** the `tax_rules` database
    table, loaded from `backend/app/data/tax_rules.json` (see section 10). Each rule
    holds the rate, the date it came into force, an official source link (government or tax
    authority) and the date GlobeTax checked it. The app shows all of these.
@@ -507,6 +507,11 @@ uses each currency's decimal places from the SIX ISO 4217 list (e.g. VND 0, KWD 
    | Guadeloupe, Martinique, RÃ©union | TVA | 8.5% | complete |
    | Panama | ITBMS | 7% | partial: 10%/15% on some goods |
    | Namibia, Lesotho | VAT | 15% | complete |
+   | United Arab Emirates, Oman | VAT | 5% | complete (zero-rated/exempt items exist) |
+   | Kenya | VAT | 16% (since 1 Jan 2021) | complete |
+   | Chile | IVA | 19% | complete |
+   | Colombia | IVA | 19% | partial: 5% on some goods |
+   | Morocco | TVA | 20% | partial: 7/10/14% on some goods/services |
    | United States | none (no national VAT/sales tax) | â€” | states/cities set sales tax; user can enter it |
    | Hong Kong, Guernsey, French Guiana, Mayotte | none (no VAT/GST) | â€” | stated by official source |
 
@@ -523,12 +528,14 @@ uses each currency's decimal places from the SIX ISO 4217 list (e.g. VND 0, KWD 
    calculation date.
    A temporary rate (Thailand) is **not used after `valid_until`** until it is re-checked.
    Not in the official list because no government page confirmed them (checked Dec 2026):
-   Indonesia, Malaysia, Montenegro, Ecuador, El Salvador, Puerto Rico.
+   Indonesia, Malaysia, Montenegro, Ecuador, El Salvador, Puerto Rico, Saudi Arabia, Bahrain,
+   Nigeria, Egypt, Argentina, Russia, Ukraine, Pakistan (official page unreachable or rate not
+   stated in readable text), and Vietnam (temporary 8% rate with exclusions until 2026-12-31).
 3. **Any other country:** tax is "not available", unless the user types a rate (shown as unverified).
    **No estimated or third-party rates are used.** (PwC reference rates were removed on
    2026-12-06 at the user's request: only exact rates from official sources are applied.)
 
-In total, **57 countries** get a verified destination tax automatically (27 EU live + 30 official
+In total, **63 countries** get a verified destination tax automatically (27 EU live + 36 official
 rules), and 5 more are confirmed to have no national VAT/GST. The **Countries** page lists every
 country and shows which ones still need an official rate.
 
@@ -645,7 +652,7 @@ curl "http://127.0.0.1:8000/api/database/status"           # backend, schema ver
 
 | # | Do this | Expected result |
 |---|---|---|
-| D1 | Open **Countries** in the top bar | 246 countries; counts on the filter buttons (Verified tax rate 57, No national VAT 5, No verified rate yet 184). |
+| D1 | Open **Countries** in the top bar | 246 countries; counts on the filter buttons (Verified tax rate 63, No national VAT 5, No verified rate yet 178). |
 | D2 | Type `inr` in Search | India and Bhutan (both use INR). |
 | D3 | Click **India** | Detail: INR (2 decimals), official ECB rate, "GST 18% from GST Councilâ€¦", rule history with in-force date and source link. |
 | D4 | Click **Germany** | "fetched live from the European Commission (TEDB)". |

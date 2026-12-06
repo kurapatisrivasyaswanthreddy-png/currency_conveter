@@ -360,7 +360,7 @@ def test_countries_report_tax_coverage(client):
     assert by_code["ME"]["tax_source"] is None  # no verified official rule stored yet
     assert by_code["HK"]["tax_source"] == "no_national_tax"
     assert by_code["MC"]["tax_source"] == "official_rule"
-    assert body["tax_verified_count"] == 27 + 30
+    assert body["tax_verified_count"] == 27 + 36
     # NGN has no ECB rate but a (MOCK) market rate; USD stays on the ECB source.
     assert by_code["NG"]["rate_source"] == "market"
     assert by_code["NG"]["rate_available"] is True

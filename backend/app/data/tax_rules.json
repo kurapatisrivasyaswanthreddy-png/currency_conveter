@@ -290,6 +290,54 @@
    "source_name": "Revenue Services Lesotho (RSL): import VAT guide",
    "source_url": "https://www.rsl.org.ls/sites/default/files/2026-04/Guide%20on%20payment%20of%20import%20VAT%20on%20goods%20purchased%20from%20South%20Africa.pdf",
    "verified_on": "2026-12-06"
+  },
+  {
+   "country": "AE", "tax_name": "VAT", "kind": "standard", "rate": "5", "effective_from": "2018-01-01",
+   "coverage": "complete",
+   "note": "Standard rate 5% since 1 January 2018. Some supplies are zero-rated (e.g. exports outside the GCC, international transport) and some are exempt (e.g. residential property).",
+   "source_name": "UAE Ministry of Finance: Value Added Tax",
+   "source_url": "https://mof.gov.ae/en/public-finance/tax/value-added-tax-vat/",
+   "verified_on": "2026-12-06"
+  },
+  {
+   "country": "OM", "tax_name": "VAT", "kind": "standard", "rate": "5", "effective_from": null,
+   "coverage": "complete",
+   "note": "Basic rate 5% on most goods and services. Zero rate for exports, listed essential food items and international transport; financial services and residential rent are exempt.",
+   "source_name": "Oman Tax Authority: tax rates",
+   "source_url": "https://tms.taxoman.gov.om/portal/tax-rate",
+   "verified_on": "2026-12-06"
+  },
+  {
+   "country": "KE", "tax_name": "VAT", "kind": "standard", "rate": "16", "effective_from": "2021-01-01",
+   "coverage": "complete",
+   "note": "VAT rate 16% with effect from 1 January 2021 (Legal Notice No. 206 of 2020).",
+   "source_name": "Kenya Revenue Authority (KRA): public notice on change of tax rates",
+   "source_url": "https://www.kra.go.ke/news-center/public-notices/1042-change-of-tax-rates",
+   "verified_on": "2026-12-06"
+  },
+  {
+   "country": "CL", "tax_name": "IVA", "kind": "standard", "rate": "19", "effective_from": null,
+   "coverage": "complete",
+   "note": "IVA rate 19%, set by article 14 of the VAT law (Ley sobre Impuesto a las Ventas y Servicios).",
+   "source_name": "Servicio de Impuestos Internos (SII), Chile",
+   "source_url": "https://www.sii.cl/preguntas_frecuentes/impuestos_mensuales/001_130_0572.htm",
+   "verified_on": "2026-12-06"
+  },
+  {
+   "country": "CO", "tax_name": "IVA", "kind": "standard", "rate": "19", "effective_from": null,
+   "coverage": "partial",
+   "note": "General rate 19%. Some goods listed in the tax statute (e.g. art. 468-1) are taxed at 5% instead.",
+   "source_name": "DIAN (Colombia): Concepto 8857 de 2025",
+   "source_url": "https://normograma.dian.gov.co/dian/compilacion/docs/oficio_dian_8857_2025.htm",
+   "verified_on": "2026-12-06"
+  },
+  {
+   "country": "MA", "tax_name": "TVA", "kind": "standard", "rate": "20", "effective_from": null,
+   "coverage": "partial",
+   "note": "Normal rate 20%. Reduced rates of 7%, 10% and 14% apply to specific goods and services.",
+   "source_name": "Direction Générale des Impôts (DGI), Morocco: TVA",
+   "source_url": "https://portail.tax.gov.ma/wps/portal/DGI/Vos-impots-procedures/Taxe-sur-la-valeur-ajoutee/",
+   "verified_on": "2026-12-06"
   }
  ]
 }
