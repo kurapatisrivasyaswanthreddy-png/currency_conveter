@@ -40,15 +40,13 @@ router = APIRouter(tags=["Currency"])
 
 
 def _tax_source(country: str) -> str | None:
-    """eu_tedb (live EU API), official_rule, reference (PwC), no_national_tax, or None."""
+    """eu_tedb (live EU API), official_rule (database), no_national_tax, or None (no verified source)."""
     if eu_vat.covers(country):
         return "eu_tedb"
     rule = tax_rules.get_rule(country)
     if rule is None:
         return None
-    if rule.kind == "none":
-        return "no_national_tax"
-    return "reference" if rule.tier == "reference" else "official_rule"
+    return "no_national_tax" if rule.kind == "none" else "official_rule"
 
 
 @router.get("/countries", response_model=CountriesResponse, summary="List countries and their currencies")
@@ -61,7 +59,7 @@ async def list_countries(
 
     items: list[Country] = []
     for c in data["countries"]:
-        # Prefer a currency with an ECB reference rate; fall back to market rates.
+        # Prefer a currency with an official ECB rate; fall back to market rates.
         rate_currency = pick_rate_currency(c["currencies"], ecb) or pick_rate_currency(
             c["currencies"], market_only
         )
@@ -91,7 +89,6 @@ async def list_countries(
         count=len(items),
         available_count=sum(1 for i in items if i.rate_available),
         tax_verified_count=sum(1 for i in items if i.tax_source in ("eu_tedb", "official_rule")),
-        tax_reference_count=sum(1 for i in items if i.tax_source == "reference"),
         market_rate_count=sum(1 for i in items if i.rate_source == "market"),
         countries=items,
         sources=[
@@ -104,7 +101,6 @@ async def list_countries(
             DataSourceRef(name=SOURCE_NAME, url=SOURCE_URL),
             DataSourceRef(name=market_rates.SOURCE_NAME, url=market_rates.SOURCE_URL),
             DataSourceRef(name=eu_vat.SOURCE_NAME, url=eu_vat.SOURCE_URL),
-            DataSourceRef(name=tax_rules.REFERENCE_SOURCE_NAME, url=tax_rules.REFERENCE_SOURCE_URL),
         ],
         data_generated_at=meta["generated_at"],
     )

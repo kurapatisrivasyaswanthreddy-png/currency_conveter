@@ -22,8 +22,7 @@ class TotalCostRequest(BaseModel):
         ge=0,
         le=100,
         decimal_places=4,
-        description="Rate in percent typed by the user; used when no verified source exists "
-        "(it also replaces a PwC reference rate)",
+        description="Rate in percent typed by the user; used only when no verified source exists",
     )
 
 
@@ -33,9 +32,9 @@ class CountryRef(BaseModel):
 
 
 class TaxBlock(BaseModel):
-    status: Literal["verified", "reference", "user_entered", "unavailable"] = Field(
-        description="verified = official source; reference = professional reference (PwC), not "
-        "government-verified; user_entered = typed by the user; unavailable = not calculated"
+    status: Literal["verified", "user_entered", "unavailable"] = Field(
+        description="verified = official source; user_entered = typed by the user; "
+        "unavailable = not calculated (no estimate is ever used)"
     )
     tax_name: str = Field(examples=["VAT"])
     country: CountryRef
@@ -55,11 +54,10 @@ class TaxBlock(BaseModel):
     )
     retrieved_at: datetime | None = None
     source: SourceInfo | None = None
-    source_type: Literal["live_api", "official_rule", "reference", "user"] | None = Field(
+    source_type: Literal["live_api", "official_rule", "user"] | None = Field(
         default=None,
-        description="live_api = fetched now from an official API; official_rule = stored rule "
-        "checked by GlobeTax against an official publication; reference = PwC Worldwide Tax "
-        "Summaries; user = typed by the user",
+        description="live_api = fetched now from an official API; official_rule = database rule "
+        "checked by GlobeTax against an official publication; user = typed by the user",
     )
     effective_from: date | None = Field(default=None, description="Date the rate took effect, if known")
     verified_on: date | None = Field(default=None, description="When GlobeTax last checked a stored rule")

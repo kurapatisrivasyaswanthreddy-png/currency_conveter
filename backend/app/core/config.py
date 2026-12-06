@@ -5,8 +5,12 @@ Every value here can be overridden without touching code, e.g.:
 """
 
 from functools import lru_cache
+from pathlib import Path
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+BACKEND_DIR = Path(__file__).resolve().parents[2]
+DEFAULT_DATABASE_URL = f"sqlite:///{(BACKEND_DIR / 'globetax.db').as_posix()}"
 
 
 class Settings(BaseSettings):
@@ -38,6 +42,10 @@ class Settings(BaseSettings):
     tedb_url: str = "https://ec.europa.eu/taxation_customs/tedb/ws/"
     tedb_timeout_seconds: float = 20.0
     tedb_cache_ttl_seconds: int = 6 * 3600
+
+    # Phase 3 database. Default: a SQLite file backend/globetax.db (nothing to install).
+    # PostgreSQL example: postgresql+psycopg://globetax:PASSWORD@localhost:5432/globetax
+    database_url: str = DEFAULT_DATABASE_URL
 
     # Comma-separated list of browser origins allowed to call the API.
     cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"

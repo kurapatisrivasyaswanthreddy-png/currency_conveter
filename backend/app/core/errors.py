@@ -37,6 +37,11 @@ class InvalidCurrencyError(GlobeTaxError):
     code = "invalid_currency"
 
 
+class NotFoundError(GlobeTaxError):
+    status_code = 404
+    code = "not_found"
+
+
 class RateNotFoundError(GlobeTaxError):
     status_code = 404
     code = "rate_not_found"

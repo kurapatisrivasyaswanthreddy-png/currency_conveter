@@ -70,8 +70,8 @@ def test_live_invalid_currency(live_client):
     assert r.status_code == 400
 
 
-def test_live_market_rate_with_reference_tax(live_client):
-    """Nigeria: NGN comes from the market-rate fallback, VAT from the PwC reference table."""
+def test_live_market_rate_without_estimated_tax(live_client):
+    """Nigeria: NGN comes from the market-rate fallback; no verified VAT rule, so none is estimated."""
     r = live_client.post(
         "/api/total-cost/calculate", json={"amount": "100", "from_country": "US", "to_country": "NG"}
     )
@@ -79,10 +79,16 @@ def test_live_market_rate_with_reference_tax(live_client):
     body = r.json()
     assert body["converted"] is True
     assert body["conversion"]["rate_kind"] == "market"
-    assert body["tax"]["status"] == "reference"
-    c = Decimal(body["conversion"]["converted_amount"])
-    t = Decimal(body["tax"]["tax_amount"])
-    assert Decimal(body["total"]["amount"]) == c + t
+    assert body["tax"]["status"] == "unavailable"
+    assert body["total"]["amount"] == body["conversion"]["converted_amount"]
+
+
+def test_live_database_endpoints(live_client):
+    status = live_client.get("/api/database/status").json()
+    assert status["schema_revision"] == "0001"
+    assert status["counts"]["countries"] == 246
+    rules = live_client.get("/api/tax-rules", params={"country": "IN"}).json()
+    assert rules["rules"][0]["rate"] == "18"
 
 
 def test_live_countries_coverage(live_client):

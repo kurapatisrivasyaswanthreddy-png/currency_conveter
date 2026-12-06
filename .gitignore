@@ -5,6 +5,10 @@ __pycache__/
 venv/
 .pytest_cache/
 
+# Local database (rebuilt automatically from backend/app/data/*.json)
+*.db
+*.db-journal
+
 # Node / Vite
 node_modules/
 dist/

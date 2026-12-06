@@ -98,11 +98,11 @@ def test_manual_rate_is_ignored_when_verified_rate_exists(client):
 
 # --------------------------------------------------------- no verified source
 def test_country_without_any_source_has_no_invented_tax(client):
-    # San Marino uses EUR but is not an EU member and has no stored or reference rule.
+    # San Marino uses EUR but is not an EU member and has no verified stored rule.
     body = post(client, to_country="SM").json()
     assert body["tax"]["status"] == "unavailable"
     assert body["tax"]["tax_amount"] is None
-    assert "no tax-rate source for San Marino" in body["tax"]["reason"]
+    assert "no verified official tax rate for San Marino" in body["tax"]["reason"]
     assert body["total"]["includes_tax"] is False
     assert body["total"]["amount"] == body["conversion"]["converted_amount"]
 
@@ -226,8 +226,8 @@ def test_stale_rule_detection():
 def test_all_stored_rules_are_well_formed():
     from app.services import eu_vat, tax_rules
 
-    rules = tax_rules._load()[0]
-    for code, rule in rules.items():
+    for rule in tax_rules.all_rules():
+        code = rule.country
         assert rule.source_url.startswith("http"), code
         assert not eu_vat.covers(code), f"{code} is EU: use the live TEDB source instead"
         if rule.kind == "standard":
@@ -268,43 +268,49 @@ def test_unknown_country(client):
     assert r.json()["error"]["code"] == "invalid_request"
 
 
-# ------------------------------------- market rates, PwC reference, no-conversion
-def test_market_rate_and_reference_tax(client):
+# --------------------------------------------- market rates, no-conversion
+def test_market_rate_without_verified_tax_estimates_nothing(client):
     body = post(client, to_country="NG").json()
     c = body["conversion"]
-    # MOCK market rate: 100 USD x 1500.5 = 150050.00 NGN; PwC reference 7.5% = 11253.75
+    # MOCK market rate: 100 USD x 1500.5 = 150050.00 NGN
     assert c["rate_kind"] == "market"
     assert c["converted_amount"] == "150050.00"
     assert "currency-api" in c["source"]["name"]
     assert any("does not publish" in n for n in c["notes"])
+    # No verified official rule for Nigeria is stored: no third-party estimate is used.
     tax = body["tax"]
-    assert tax["status"] == "reference"
-    assert tax["source_type"] == "reference"
-    assert tax["rate"] == "7.5"
-    assert tax["tax_amount"] == "11253.75"
-    assert "pwc.com" in tax["source"]["url"]
-    assert body["total"]["amount"] == "161303.75"
+    assert tax["status"] == "unavailable"
+    assert tax["tax_amount"] is None
+    assert body["total"]["amount"] == "150050.00"
+    assert body["total"]["includes_tax"] is False
     assert body["converted"] is True
 
 
-def test_user_rate_replaces_reference_rate(client):
+def test_no_reference_rates_anywhere(client):
+    body = client.get("/api/countries").json()
+    assert {c["tax_source"] for c in body["countries"]} <= {"eu_tedb", "official_rule", "no_national_tax", None}
+    assert not any("pwc" in s["url"].lower() for s in body["sources"])
+    assert "tax_reference_count" not in body
+
+
+def test_user_rate_when_no_verified_rule(client):
     tax = post(client, to_country="NG", manual_tax_rate="10").json()["tax"]
     assert tax["status"] == "user_entered"
     assert tax["tax_amount"] == "15005.00"
-    assert "replaced the PwC reference rate (7.5%)" in tax["reason"]
+    assert "not been verified" in tax["reason"]
 
 
 def test_no_exchange_rate_still_applies_destination_tax(client):
-    # Ghana (GHS) has no ECB or (MOCK) market rate, but a PwC reference rate of 15%.
-    body = post(client, to_country="GH").json()
+    # Türkiye (TRY) has no (MOCK) ECB or market rate, but an official 20% KDV rule.
+    body = post(client, to_country="TR").json()
     assert body["converted"] is False
     assert body["conversion"]["to_currency"] == "USD"
     assert "was not converted" in body["conversion"]["notes"][0]
-    assert body["tax"]["status"] == "reference"
-    assert body["tax"]["tax_amount"] == "15.00"
+    assert body["tax"]["status"] == "verified"
+    assert body["tax"]["tax_amount"] == "20.00"
     assert body["total"] == {
-        "amount": "115.00", "currency": "USD", "includes_tax": True,
-        "formula": "Total = C + T", "calculation": "100 + 15 = 115",
+        "amount": "120.00", "currency": "USD", "includes_tax": True,
+        "formula": "Total = C + T", "calculation": "100 + 20 = 120",
     }
 
 
@@ -318,7 +324,8 @@ def test_market_source_down_falls_back_to_no_conversion(make_client):
 
     body = post(make_client(handler), to_country="NG").json()
     assert body["converted"] is False
-    assert body["tax"]["tax_amount"] == "7.50"  # 7.5% of 100 USD
+    assert body["total"]["amount"] == "100.00"  # not converted, no verified tax
+    assert body["tax"]["status"] == "unavailable"
 
 
 def test_market_rate_unavailable_for_old_date(client):
@@ -350,11 +357,10 @@ def test_countries_report_tax_coverage(client):
     assert by_code["IN"]["tax_source"] == "official_rule"
     assert by_code["US"]["tax_source"] == "no_national_tax"
     assert by_code["SM"]["tax_source"] is None
-    assert by_code["ME"]["tax_source"] == "reference"
+    assert by_code["ME"]["tax_source"] is None  # no verified official rule stored yet
     assert by_code["HK"]["tax_source"] == "no_national_tax"
     assert by_code["MC"]["tax_source"] == "official_rule"
     assert body["tax_verified_count"] == 27 + 30
-    assert body["tax_reference_count"] > 70
     # NGN has no ECB rate but a (MOCK) market rate; USD stays on the ECB source.
     assert by_code["NG"]["rate_source"] == "market"
     assert by_code["NG"]["rate_available"] is True

@@ -1,5 +1,6 @@
-import { ArrowLeftRight, ArrowUpDown, BadgeCheck, BookOpen, CalendarDays, Info, Loader2 } from "lucide-react";
+import { ArrowLeftRight, ArrowUpDown, BadgeCheck, CalendarDays, Info, Loader2 } from "lucide-react";
 import { useEffect, useId, useState, type FormEvent } from "react";
+import { Link } from "react-router-dom";
 
 import { CountrySelect } from "../components/CountrySelect";
 import { ErrorAlert } from "../components/ErrorAlert";
@@ -197,32 +198,6 @@ export function ConverterPage() {
                       : `${toCountry.name}'s national tax rate will be applied automatically, from an official government publication.`}
                   </span>
                 </p>
-              ) : taxSource === "reference" ? (
-                <div className="rounded-xl border border-sky-200 bg-sky-50 p-3">
-                  <p className="flex items-start gap-2 text-sm text-sky-900">
-                    <BookOpen className="mt-0.5 size-4 shrink-0" aria-hidden />
-                    <span>
-                      {toCountry.name}'s standard tax rate will be applied from <strong>PwC Worldwide Tax Summaries</strong>{" "}
-                      (a professional reference, not a government source).
-                    </span>
-                  </p>
-                  <label htmlFor={rateId} className="mt-2 block text-xs font-medium text-sky-900">
-                    Use a different rate instead <span className="font-normal">(optional, %)</span>
-                  </label>
-                  <input
-                    id={rateId}
-                    className={`input mt-1 h-10 w-36 bg-white tabular-nums ${rateInvalid ? "border-red-400" : ""}`}
-                    inputMode="decimal"
-                    autoComplete="off"
-                    placeholder="leave empty"
-                    value={rateInput}
-                    onChange={(e) => setRateInput(e.target.value)}
-                    aria-invalid={rateInvalid}
-                  />
-                  {rateInvalid && touched && (
-                    <p className="mt-1 text-xs text-red-700">Enter a number between 0 and 100 (up to 4 decimals).</p>
-                  )}
-                </div>
               ) : (
                 <div className="rounded-xl border border-amber-200 bg-amber-50 p-3">
                   <label htmlFor={rateId} className="block text-sm font-medium text-amber-900">
@@ -234,7 +209,7 @@ export function ConverterPage() {
                       ? toCountry.code === "US"
                         ? "The United States has no national VAT or sales tax; states and cities set their own sales tax. "
                         : `${toCountry.name} has no national VAT or GST. Local or special taxes may still apply. `
-                      : `GlobeTax has no tax-rate source for ${toCountry.name} yet. `}
+                      : `GlobeTax has no verified official tax rate for ${toCountry.name} yet, so it does not estimate one. `}
                     If you know the rate, enter it. It will be marked as your own, unverified rate.
                   </p>
                   <input
@@ -346,13 +321,17 @@ export function ConverterPage() {
           <section className="card p-5 text-sm text-slate-600">
             <h2 className="font-semibold text-slate-900">About this data</h2>
             <ul className="mt-2 list-disc space-y-1.5 pl-5">
-              <li>Exchange rates are reference rates, published once per working day at about 16:00 CET.</li>
+              <li>
+                Exchange rates are the official rates the European Central Bank publishes once per working day at about
+                16:00 CET, used exactly as published. Amounts are shown rounded to the currency's decimals, with the
+                exact unrounded value next to them.
+              </li>
               <li>On weekends and holidays, the previous working day's rate applies.</li>
               <li>Banks and card providers usually add a margin and fees. Those will be covered in a later phase.</li>
               {countries.data && (
                 <li>
                   {countries.data.available_count} of {countries.data.count} countries can be converted today:
-                  European Central Bank reference rates first; for {countries.data.market_rate_count} countries whose
+                  official European Central Bank rates first; for {countries.data.market_rate_count} countries whose
                   currency the ECB does not publish, daily market rates (currency-api), labelled in the result. For
                   countries marked “no rate”, the tax is applied without converting.
                 </li>
@@ -362,9 +341,12 @@ export function ConverterPage() {
                 <li>
                   Destination tax is verified for {countries.data.tax_verified_count} countries: the 27 EU countries
                   live from the European Commission's TEDB, and the others from official government publications
-                  (each result shows its source link and check date). Another {countries.data.tax_reference_count}{" "}
-                  countries use standard rates from PwC Worldwide Tax Summaries, shown as “reference” (not
-                  government-verified). Other countries: no tax unless you enter a rate yourself.
+                  (each result shows its source link and check date). No estimated or third-party rates are used:
+                  other countries get no tax unless you enter a rate yourself. See the{" "}
+                  <Link to="/countries" className="font-medium text-blue-700 hover:underline">
+                    Countries
+                  </Link>{" "}
+                  page for the full database.
                 </li>
               )}
             </ul>

@@ -26,16 +26,6 @@ function TaxBadge({ source }: { source: Country["tax_source"] }) {
       </span>
     );
   }
-  if (source === "reference") {
-    return (
-      <span
-        title="Reference tax rate from PwC Worldwide Tax Summaries (not a government source)"
-        className="shrink-0 rounded bg-sky-50 px-1.5 text-[10px] font-medium text-sky-700 ring-1 ring-sky-200"
-      >
-        tax ref
-      </span>
-    );
-  }
   if (source === "no_national_tax") {
     return (
       <span

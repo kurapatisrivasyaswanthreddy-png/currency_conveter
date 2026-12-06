@@ -35,7 +35,7 @@ export interface Country {
   rate_currency: string | null;
   rate_available: boolean;
   rate_source: "ecb" | "market" | null;
-  tax_source: "eu_tedb" | "official_rule" | "reference" | "no_national_tax" | null;
+  tax_source: "eu_tedb" | "official_rule" | "no_national_tax" | null;
   note: string | null;
 }
 
@@ -43,7 +43,6 @@ export interface CountriesResponse {
   count: number;
   available_count: number;
   tax_verified_count: number;
-  tax_reference_count: number;
   market_rate_count: number;
   countries: Country[];
   sources: { name: string; url: string; published: string | null; version: string | null }[];
@@ -97,7 +96,7 @@ export interface CountryRef {
 }
 
 export interface TaxBlock {
-  status: "verified" | "reference" | "user_entered" | "unavailable";
+  status: "verified" | "user_entered" | "unavailable";
   tax_name: string;
   country: CountryRef;
   rate: string | null;
@@ -113,7 +112,7 @@ export interface TaxBlock {
   retrieved_at: string | null;
   source: SourceInfo | null;
   /** live_api: EU TEDB; official_rule: stored rule from an official publication; user: typed by the user */
-  source_type: "live_api" | "official_rule" | "reference" | "user" | null;
+  source_type: "live_api" | "official_rule" | "user" | null;
   effective_from: string | null;
   verified_on: string | null;
   valid_until: string | null;
@@ -176,6 +175,67 @@ export interface HistoricalRatesResponse {
   source: SourceInfo;
   definitions: Record<string, string>;
   notes: string[];
+}
+
+// ---- Phase 3: country / tax-rule database ----
+
+export interface TaxRule {
+  id: number | null;
+  country: CountryRef;
+  tax_name: string;
+  kind: "standard" | "none";
+  rate: string | null;
+  effective_from: string | null;
+  valid_until: string | null;
+  coverage: "complete" | "partial";
+  note: string;
+  status: "verified";
+  in_force: boolean;
+  stale: boolean;
+  verified_on: string;
+  source: { name: string; url: string };
+}
+
+export interface TaxRulesResponse {
+  on_date: string;
+  count: number;
+  countries: number;
+  review_after_days: number;
+  rules: TaxRule[];
+  eu_note: string;
+}
+
+export interface CountryProfile {
+  code: string;
+  name: string;
+  iso_name: string | null;
+  currencies: { code: string; name: string; minor_units: number | null }[];
+  rate_currency: string | null;
+  rate_source: "ecb" | "market" | null;
+  tax_source: "eu_tedb" | "official_rule" | "no_national_tax" | null;
+  tax_summary: string;
+  current_rule: TaxRule | null;
+  rule_history: TaxRule[];
+}
+
+export interface DataSourceItem {
+  id: number;
+  name: string;
+  url: string;
+  kind: "standard" | "official_publication" | "live_api";
+  published: string | null;
+  version: string | null;
+  tax_rules: number;
+}
+
+export interface DatabaseStatus {
+  backend: string;
+  url: string;
+  schema_revision: string | null;
+  seed_version: string;
+  seeded_at: string;
+  seed_files: string[];
+  counts: Record<string, number>;
 }
 
 /** An error with a user-readable message. `code` matches the backend error codes. */
@@ -291,6 +351,16 @@ export const api = {
       { base: q.base, symbols: q.symbols.join(","), start: q.start, end: q.end, interval: q.interval },
       signal,
     ),
+
+  taxRules: (signal?: AbortSignal) => get<TaxRulesResponse>("/api/tax-rules", {}, signal),
+
+  countryProfile: (code: string, signal?: AbortSignal) =>
+    get<CountryProfile>(`/api/countries/${encodeURIComponent(code)}`, {}, signal),
+
+  dataSources: (signal?: AbortSignal) =>
+    get<{ count: number; sources: DataSourceItem[] }>("/api/data-sources", {}, signal),
+
+  databaseStatus: (signal?: AbortSignal) => get<DatabaseStatus>("/api/database/status", {}, signal),
 };
 
 export function isCancelled(err: unknown): boolean {

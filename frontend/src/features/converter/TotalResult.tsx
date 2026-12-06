@@ -1,4 +1,4 @@
-import { AlertTriangle, BadgeCheck, BookOpen, CalendarDays, Clock, Database, Info, PencilLine } from "lucide-react";
+import { AlertTriangle, BadgeCheck, CalendarDays, Clock, Database, Info, PencilLine } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { Flag } from "../../components/Flag";
@@ -40,10 +40,12 @@ export function TotalResult({ data, stale }: Props) {
               </>
             }
             value={`${formatDecimal(c.converted_amount)} ${cur}`}
+            exact={c.converted_amount_unrounded}
           />
           <SummaryRow
             label={<TaxLabel tax={tax} />}
             value={tax.tax_amount !== null ? `+ ${formatDecimal(tax.tax_amount)} ${cur}` : "not available"}
+            exact={tax.tax_amount_unrounded}
             muted={tax.tax_amount === null}
           />
         </dl>
@@ -73,11 +75,12 @@ export function TotalResult({ data, stale }: Props) {
             ) : c.rate_kind === "same_currency" ? (
               data.converted ? "Same currency" : "Not converted (no exchange rate for the destination currency)"
             ) : (
-              "European Central Bank reference rate"
+              "Official European Central Bank rate (exact published value)"
             )
           }
         />
         <Row k="C: exact" v={c.calculation} mono />
+        <Row k="C: exact value" v={`${c.converted_amount_unrounded} ${cur} (all decimals, not rounded)`} mono />
         <Row
           k="C: rounded"
           v={`${formatDecimal(c.converted_amount)} ${cur} (${c.rounding.decimals} decimals, half up)`}
@@ -127,16 +130,16 @@ export function TotalResult({ data, stale }: Props) {
             <Row k="B: taxable amount" v={`${formatDecimal(tax.taxable_amount!)} ${cur}`} mono />
             <Row k="v: rate" v={`${pct(tax.rate!)} (${tax.rate_type})`} mono />
             <Row k="T: exact" v={tax.calculation} mono />
+            {tax.tax_amount_unrounded && (
+              <Row k="T: exact value" v={`${tax.tax_amount_unrounded} ${cur} (all decimals, not rounded)`} mono />
+            )}
             <Row k="T: rounded" v={`${formatDecimal(tax.tax_amount!)} ${cur}`} mono />
             {tax.rate_situation_date && <Row k="Rate valid on" v={formatCalendarDate(tax.rate_situation_date)} />}
             {tax.rate_record_date && <Row k="Source record date" v={formatCalendarDate(tax.rate_record_date)} />}
             {tax.effective_from && <Row k="Rate in force since" v={formatCalendarDate(tax.effective_from)} />}
             {tax.valid_until && <Row k="Temporary rate until" v={formatCalendarDate(tax.valid_until)} />}
             {tax.verified_on && (
-              <Row
-                k={tax.source_type === "reference" ? "Retrieved from PwC" : "Checked by GlobeTax"}
-                v={formatCalendarDate(tax.verified_on)}
-              />
+              <Row k="Checked by GlobeTax" v={formatCalendarDate(tax.verified_on)} />
             )}
             {tax.retrieved_at && (
               <Row
@@ -212,7 +215,7 @@ function TaxLabel({ tax }: { tax: TaxBlock }) {
     <>
       {tax.country.name} {tax.tax_name} {tax.rate && pct(tax.rate)}{" "}
       <span className="text-slate-400">
-        ({tax.status === "verified" ? "verified" : tax.status === "reference" ? "reference rate" : "your rate"})
+        ({tax.status === "verified" ? "verified" : "your rate"})
       </span>
     </>
   );
@@ -251,29 +254,6 @@ function StatusBanner({ tax }: { tax: TaxBlock }) {
       </div>
     );
   }
-  if (tax.status === "reference") {
-    return (
-      <div className="space-y-2">
-        <p className="flex gap-2 rounded-xl border border-sky-200 bg-sky-50 p-3 text-sm text-sky-900">
-          <BookOpen className="mt-0.5 size-4 shrink-0" aria-hidden />
-          <span>
-            Reference rate: {tax.country.name}'s standard {tax.tax_name} rate is taken from PwC Worldwide Tax
-            Summaries, a professional reference (not a government source), retrieved on{" "}
-            {tax.verified_on ? formatCalendarDate(tax.verified_on) : "an unknown date"}. Check it with{" "}
-            {tax.country.name}'s tax authority before relying on it.
-          </span>
-        </p>
-        {tax.coverage === "partial" && tax.coverage_note && (
-          <p className="flex gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
-            <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
-            <span>
-              <strong className="font-semibold">Partial coverage:</strong> {tax.coverage_note}
-            </span>
-          </p>
-        )}
-      </div>
-    );
-  }
   if (tax.status === "user_entered") {
     return (
       <p className="flex gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
@@ -290,11 +270,26 @@ function StatusBanner({ tax }: { tax: TaxBlock }) {
   );
 }
 
-function SummaryRow({ label, value, muted }: { label: ReactNode; value: string; muted?: boolean }) {
+function SummaryRow({
+  label,
+  value,
+  exact,
+  muted,
+}: {
+  label: ReactNode;
+  value: string;
+  exact?: string | null;
+  muted?: boolean;
+}) {
+  // Show the exact (unrounded) value when rounding changed it, so nothing is hidden.
+  const showExact = exact && trimZeros(exact) !== trimZeros(value.replace(/[^\d.-]/g, ""));
   return (
     <div className="flex items-baseline justify-between gap-3">
       <dt className="text-slate-300">{label}</dt>
-      <dd className={`text-right font-medium ${muted ? "text-amber-300" : "text-white"}`}>{value}</dd>
+      <dd className={`text-right font-medium ${muted ? "text-amber-300" : "text-white"}`}>
+        {value}
+        {showExact && <span className="block text-xs font-normal text-slate-400">exact: {trimZeros(exact)}</span>}
+      </dd>
     </div>
   );
 }

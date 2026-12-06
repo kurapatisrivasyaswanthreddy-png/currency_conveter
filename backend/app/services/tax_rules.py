@@ -1,18 +1,18 @@
-"""Stored, source-backed national VAT/GST rules (app/data/tax_rules.json).
+"""National VAT/GST rules from the GlobeTax database (table tax_rules).
 
-Used for destination countries that have no live official tax API.
-Each rule carries its official source, effective date and the date GlobeTax
-verified it; rules not re-verified within `review_after_days` are flagged stale.
+Used for destination countries that have no live official tax API. Every stored rule
+was checked against an official government / tax-authority publication: there are no
+estimates and no third-party reference rates. Each rule carries its source, the date it
+took effect, an optional end date (temporary rates) and the date GlobeTax checked it;
+rules not re-checked within `review_after_days` are flagged stale.
+
+A country may have several rules (rate history). `get_rule(country, on_date)` returns
+the one in force on that date.
 """
 
-import json
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, datetime, timezone
 from decimal import Decimal
-from functools import lru_cache
-from pathlib import Path
-
-DATA_FILE = Path(__file__).resolve().parents[1] / "data" / "tax_rules.json"
 
 
 @dataclass(frozen=True)
@@ -28,53 +28,49 @@ class TaxRule:
     source_url: str
     verified_on: date
     valid_until: date | None = None  # for temporary rates (e.g. Thailand's reduced 7%)
-    tier: str = "official"  # "official" (government source) | "reference" (PwC compilation)
+    id: int | None = None
 
 
-REFERENCE_FILE = DATA_FILE.with_name("tax_reference.json")
-REFERENCE_SOURCE_NAME = "PwC Worldwide Tax Summaries: VAT rates (professional reference)"
-REFERENCE_SOURCE_URL = "https://taxsummaries.pwc.com/quick-charts/value-added-tax-vat-rates"
+def _ref():
+    from app.db.reference import current
+
+    return current()
 
 
-@lru_cache
-def _load() -> tuple[dict[str, TaxRule], int]:
-    """Official rules, plus PwC reference rules for countries with no official rule.
+def rules_for(country: str) -> tuple[TaxRule, ...]:
+    """All stored rules for a country, oldest first."""
+    return _ref().rules.get(country.upper(), ())
 
-    An official rule always wins over a reference rule for the same country.
+
+def all_rules() -> list[TaxRule]:
+    return [r for rules in _ref().rules.values() for r in rules]
+
+
+def get_rule(country: str, on_date: date | None = None) -> TaxRule | None:
+    """The rule in force on `on_date` (default today).
+
+    If none is in force, the nearest rule is returned so the caller can explain why it
+    does not apply (not yet in force / temporary rate ended).
     """
-    raw = json.loads(DATA_FILE.read_text(encoding="utf-8"))
-    rules: dict[str, TaxRule] = {}
-    if REFERENCE_FILE.exists():
-        for r in json.loads(REFERENCE_FILE.read_text(encoding="utf-8"))["rules"]:
-            rules[r["country"]] = _rule(r, tier="reference")
-    for r in raw["rules"]:
-        rules[r["country"]] = _rule(r, tier="official")
-    return rules, int(raw["meta"]["review_after_days"])
+    rules = rules_for(country)
+    if not rules:
+        return None
+    d = on_date or datetime.now(timezone.utc).date()
+    in_force = [r for r in rules if _in_force(r, d)]
+    if in_force:
+        return max(in_force, key=lambda r: r.effective_from or date.min)
+    future = [r for r in rules if r.effective_from and r.effective_from > d]
+    return min(future, key=lambda r: r.effective_from) if future else rules[-1]
 
 
-def _rule(r: dict, tier: str) -> TaxRule:
-    return TaxRule(
-        country=r["country"],
-        tax_name=r["tax_name"],
-        kind=r["kind"],
-        rate=Decimal(r["rate"]) if r.get("rate") is not None else None,
-        effective_from=date.fromisoformat(r["effective_from"]) if r.get("effective_from") else None,
-        coverage=r.get("coverage", "partial"),
-        note=r.get("note", ""),
-        source_name=r.get("source_name", REFERENCE_SOURCE_NAME),
-        source_url=r.get("source_url", REFERENCE_SOURCE_URL),
-        verified_on=date.fromisoformat(r["verified_on"]),
-        valid_until=date.fromisoformat(r["valid_until"]) if r.get("valid_until") else None,
-        tier=tier,
+def _in_force(rule: TaxRule, d: date) -> bool:
+    return (rule.effective_from is None or rule.effective_from <= d) and (
+        rule.valid_until is None or d <= rule.valid_until
     )
 
 
-def get_rule(country: str) -> TaxRule | None:
-    return _load()[0].get(country.upper())
-
-
 def review_after_days() -> int:
-    return _load()[1]
+    return _ref().review_after_days
 
 
 def is_stale(rule: TaxRule, today: date) -> bool:
@@ -82,5 +78,6 @@ def is_stale(rule: TaxRule, today: date) -> bool:
     return (today - rule.verified_on).days > review_after_days()
 
 
-def standard_rule_count(tier: str = "official") -> int:
-    return sum(1 for r in _load()[0].values() if r.kind == "standard" and r.tier == tier)
+def standard_rule_count() -> int:
+    """Number of countries with a stored standard rate."""
+    return sum(1 for rules in _ref().rules.values() if any(r.kind == "standard" for r in rules))

@@ -13,10 +13,12 @@ import httpx
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.routes import analytics, currency, health, total_cost
+from app.api.routes import analytics, currency, health, reference_data, total_cost
 from app.core.config import Settings, get_settings
 from app.core.errors import register_error_handlers
 from app.core.logging import configure_logging
+from app.db import reference
+from app.db.session import safe_url
 from app.services.eu_vat import TedbClient
 from app.services.frankfurter import FrankfurterClient
 from app.services.market_rates import MarketRatesClient
@@ -34,6 +36,12 @@ def create_app(
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
+        # Phase 3: create/upgrade the database tables, load the seed files if they changed,
+        # and read the countries + tax rules into memory.
+        app.state.reference = reference.prepare(settings.database_url)
+        logger.info(
+            "Database %s ready: %s", safe_url(settings.database_url), app.state.reference.counts
+        )
         app.state.frankfurter = FrankfurterClient(
             base_url=settings.frankfurter_base_url,
             timeout_seconds=settings.http_timeout_seconds,
@@ -63,7 +71,8 @@ def create_app(
         version=settings.app_version,
         description=(
             "GlobeTax: explainable global currency conversion and cross-border cost "
-            "estimation. Phase 1 provides currency data from Frankfurter (ECB reference rates)."
+            "estimation: currency conversion (ECB rates via Frankfurter), destination VAT/GST from "
+            "official sources, historical analytics, and a country / tax-rule database."
         ),
         lifespan=lifespan,
     )
@@ -94,6 +103,7 @@ def create_app(
     app.include_router(currency.router, prefix="/api")
     app.include_router(total_cost.router, prefix="/api")
     app.include_router(analytics.router, prefix="/api")
+    app.include_router(reference_data.router, prefix="/api")
     return app
 
 

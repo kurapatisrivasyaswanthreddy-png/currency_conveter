@@ -3,6 +3,7 @@ import { BrowserRouter, Route, Routes } from "react-router-dom";
 
 import { Layout } from "./components/Layout";
 import { ConverterPage } from "./pages/ConverterPage";
+import { CountriesPage } from "./pages/CountriesPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
 
 // The analytics page pulls in the charting library, so it is loaded only when opened.
@@ -22,6 +23,7 @@ export default function App() {
               </Suspense>
             }
           />
+          <Route path="countries" element={<CountriesPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Routes>

@@ -1,31 +1,32 @@
-"""Country -> currency reference data.
+"""Country -> currency data, read from the GlobeTax database.
 
-Reads the snapshot in app/data/country_currencies.json, which is generated from
-ISO 4217 (SIX Group) and ISO 3166-1 by scripts/build_country_data.py.
+The data (ISO 4217 from SIX Group, ISO 3166-1) is seeded from
+app/data/country_currencies.json, which scripts/build_country_data.py generates.
 """
 
-import json
-from functools import lru_cache
-from pathlib import Path
 from typing import Any
 
-DATA_FILE = Path(__file__).resolve().parents[1] / "data" / "country_currencies.json"
+
+def _ref():
+    from app.db.reference import current
+
+    return current()
 
 
-@lru_cache
 def load_country_data() -> dict[str, Any]:
-    return json.loads(DATA_FILE.read_text(encoding="utf-8"))
+    """{"countries": [{code, name, iso_name, currencies: [{code, name, minor_units}]}], "meta": {...}}"""
+    ref = _ref()
+    return {"countries": ref.countries, "meta": ref.country_meta}
 
 
-@lru_cache
+def find_country(code: str) -> dict[str, Any] | None:
+    code = code.strip().upper()
+    return next((c for c in _ref().countries if c["code"] == code), None)
+
+
 def iso_minor_units() -> dict[str, int]:
-    """{currency: decimal places} from the SIX ISO 4217 list (null 'N.A.' entries skipped)."""
-    out: dict[str, int] = {}
-    for c in load_country_data()["countries"]:
-        for cur in c["currencies"]:
-            if cur.get("minor_units") is not None:
-                out[cur["code"]] = int(cur["minor_units"])
-    return out
+    """{currency: decimal places} from the SIX ISO 4217 list ('N.A.' entries skipped)."""
+    return _ref().minor_units
 
 
 def pick_rate_currency(currencies: list[dict], supported: set[str]) -> str | None:

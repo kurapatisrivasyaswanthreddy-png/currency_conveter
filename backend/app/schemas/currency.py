@@ -58,12 +58,12 @@ class Country(BaseModel):
     )
     rate_available: bool
     rate_source: str | None = Field(
-        default=None, description="ecb (central-bank reference rate), market (fallback) or null"
+        default=None, description="ecb (official ECB rate), market (fallback) or null"
     )
     tax_source: str | None = Field(
         default=None,
-        description="eu_tedb (live EU API), official_rule (stored rule from an official source), "
-        "reference (professional reference, PwC), no_national_tax, or null (no source)",
+        description="eu_tedb (live EU API), official_rule (database rule from an official source), "
+        "no_national_tax, or null (no verified source)",
     )
     note: str | None = None
 
@@ -79,7 +79,6 @@ class CountriesResponse(BaseModel):
     count: int
     available_count: int
     tax_verified_count: int
-    tax_reference_count: int = 0
     market_rate_count: int = 0
     countries: list[Country]
     sources: list[DataSourceRef]

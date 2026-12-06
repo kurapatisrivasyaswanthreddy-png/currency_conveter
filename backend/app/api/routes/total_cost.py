@@ -4,9 +4,10 @@ Steps
   1. Resolve both countries to the currency used for conversion.
   2. Convert the amount with the live reference rate (Frankfurter).
   3. Look up the destination country's standard VAT rate from a verified source
-     (EU TEDB live for the 27 EU member states, else a stored rule from an official
-     publication in app/data/tax_rules.json). If there is none, use a rate the user
-     typed (clearly labelled), or report the tax as unavailable. Never guess.
+     (EU TEDB live for the 27 EU member states, else the rule in force on that date in
+     the tax_rules database table, each checked against an official publication). If
+     there is none, use a rate the user typed (clearly labelled), or report the tax as
+     unavailable. Never guess, and never use third-party estimates.
   4. T = B × v / 100 and Total = B + T, with every step explained.
 """
 
@@ -27,7 +28,7 @@ from app.schemas.total_cost import (
 )
 from app.services import eu_vat, tax_rules
 from app.services.conversion import perform_conversion, plain, supported_currencies
-from app.services.countries import load_country_data, pick_rate_currency
+from app.services.countries import find_country, pick_rate_currency
 from app.services.frankfurter import FrankfurterClient
 from app.services.market_rates import MarketRatesClient
 from app.tax_engine.vat import calculate_vat, explain_tax, explain_total
@@ -60,7 +61,7 @@ def _resolve_country(
     Returns currency None when no source has a rate and `required` is False.
     """
     code = code.strip().upper()
-    match = next((c for c in load_country_data()["countries"] if c["code"] == code), None)
+    match = find_country(code)
     if match is None:
         raise InvalidRequestError(f"Unknown country code '{code}' for {field}.", details={"field": field})
     currency = pick_rate_currency(match["currencies"], ecb) or pick_rate_currency(
@@ -174,25 +175,18 @@ async def _tax_block(tedb, to_ref, currency, base, situation_on, body) -> TaxBlo
             **common,
         )
 
-    rule = tax_rules.get_rule(to_ref.code)
+    rule = tax_rules.get_rule(to_ref.code, situation_on)
     if rule is not None:
         block = _from_rule(rule, base, currency, situation_on, common)
         # e.g. US (no national tax): the user may still enter their state/local sales-tax rate.
         if block.status == "unavailable" and body.manual_tax_rate is not None:
             return _user_entered(body, base, common, extra_reason=block.reason or "")
-        # A PwC reference rate is not government-verified, so a rate the user types replaces it.
-        if block.status == "reference" and body.manual_tax_rate is not None:
-            return _user_entered(
-                body, base, common,
-                extra_reason=f"You replaced the PwC reference rate ({plain(rule.rate)}%) with your own rate.",
-            )
         return block
 
     reason = (
-        f"GlobeTax has no tax-rate source for {to_ref.name} yet. "
-        "Verified rates: 27 EU countries (live, European Commission) and "
-        f"{tax_rules.standard_rule_count()} other countries (official publications); "
-        f"reference rates (PwC) for {tax_rules.standard_rule_count('reference')} more."
+        f"GlobeTax has no verified official tax rate for {to_ref.name} yet, so no tax is "
+        "estimated. Verified rates: 27 EU countries (live, European Commission) and "
+        f"{tax_rules.standard_rule_count()} other countries (official government publications)."
     )
     if body.manual_tax_rate is not None:
         return _user_entered(body, base, common, extra_reason=reason)
@@ -203,21 +197,15 @@ async def _tax_block(tedb, to_ref, currency, base, situation_on, body) -> TaxBlo
 
 
 def _from_rule(rule: tax_rules.TaxRule, base, currency, situation_on, common) -> TaxBlock:
-    """Build the tax block from a stored, source-backed national rule (official or PwC reference)."""
-    official = rule.tier == "official"
+    """Build the tax block from a stored national rule (official publication, database)."""
     source = SourceInfo(
         name=rule.source_name,
         url=rule.source_url,
-        description=(
-            f"Official publication, checked by GlobeTax on {rule.verified_on.isoformat()}."
-            if official
-            else f"Professional reference (PwC), not a government source; retrieved by GlobeTax on "
-            f"{rule.verified_on.isoformat()}."
-        ),
+        description=f"Official publication, checked by GlobeTax on {rule.verified_on.isoformat()}.",
     )
     meta = dict(
         source=source,
-        source_type="official_rule" if official else "reference",
+        source_type="official_rule",
         effective_from=rule.effective_from,
         verified_on=rule.verified_on,
         valid_until=rule.valid_until,
@@ -254,7 +242,7 @@ def _from_rule(rule: tax_rules.TaxRule, base, currency, situation_on, common) ->
 
     result = calculate_vat(base, rule.rate, currency)
     return TaxBlock(
-        status="verified" if official else "reference",
+        status="verified",
         tax_name=rule.tax_name,
         rate=rule.rate,
         rate_type="standard",

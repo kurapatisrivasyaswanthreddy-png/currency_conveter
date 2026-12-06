@@ -5,14 +5,22 @@ made up to check GlobeTax's own logic and are never shown to real users. The rea
 application always calls the Frankfurter API.
 """
 
+import os
+import tempfile
 from collections.abc import Callable
+from pathlib import Path
 
-import httpx
-import pytest
-from fastapi.testclient import TestClient
+# Tests use their own throw-away database (seeded from the real seed files), never globetax.db.
+# Set before importing the app so code that reads the settings directly also uses it.
+TEST_DB_URL = f"sqlite:///{(Path(tempfile.mkdtemp(prefix='globetax-test-')) / 'test.db').as_posix()}"
+os.environ["DATABASE_URL"] = TEST_DB_URL
 
-from app.core.config import Settings
-from app.main import create_app
+import httpx  # noqa: E402
+import pytest  # noqa: E402
+from fastapi.testclient import TestClient  # noqa: E402
+
+from app.core.config import Settings  # noqa: E402
+from app.main import create_app  # noqa: E402
 
 MOCK_CURRENCIES = {
     "EUR": "Euro",
@@ -154,6 +162,7 @@ def make_client() -> Callable[..., TestClient]:
             frankfurter_base_url="https://mock.frankfurter.test/v1",
             tedb_url=f"https://{TEDB_HOST}/ws/",
             market_rates_urls=f"https://{MARKET_HOST}/{{tag}}/{{base}}.json",
+            database_url=TEST_DB_URL,
         )
         app = create_app(settings=settings, transport=httpx.MockTransport(handler))
         client = TestClient(app)
