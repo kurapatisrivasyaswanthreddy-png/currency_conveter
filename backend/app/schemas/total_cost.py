@@ -60,6 +60,7 @@ class TaxBlock(BaseModel):
     )
     effective_from: date | None = Field(default=None, description="Date the rate took effect, if known")
     verified_on: date | None = Field(default=None, description="When GlobeTax last checked a stored rule")
+    valid_until: date | None = Field(default=None, description="Last date a temporary rate is confirmed for")
     stale: bool = Field(default=False, description="True if a stored rule is overdue for re-checking")
     coverage: Literal["complete", "partial"] | None = Field(
         default=None, description="partial = other taxes or product-dependent rates may also apply"

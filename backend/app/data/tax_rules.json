@@ -138,6 +138,158 @@
    "source_name": "South African Revenue Service (SARS)",
    "source_url": "https://www.sars.gov.za/types-of-tax/value-added-tax/",
    "verified_on": "2026-12-06"
+  },
+  {
+   "country": "TR", "tax_name": "VAT (KDV)", "kind": "standard", "rate": "20", "effective_from": "2023-07-10",
+   "coverage": "partial",
+   "note": "General rate raised from 18% to 20% by Presidential Decision No. 7346. Reduced rates of 10% and 1% apply to listed goods and services.",
+   "source_name": "Official Gazette of Türkiye (Resmî Gazete), 7 July 2023, Presidential Decision No. 7346",
+   "source_url": "https://www.resmigazete.gov.tr/eskiler/2023/07/20230707.htm",
+   "verified_on": "2026-12-06"
+  },
+  {
+   "country": "TH", "tax_name": "VAT", "kind": "standard", "rate": "7", "effective_from": "2026-10-01", "valid_until": "2027-09-30",
+   "coverage": "complete",
+   "note": "The legal rate is 10%; a royal decree (No. 807) keeps it reduced to 7% (6.3% VAT + 0.7% local tax) from 1 October 2026 to 30 September 2027. After that date GlobeTax will not apply this rate until it is re-checked.",
+   "source_name": "Thailand Revenue Department: Value Added Tax",
+   "source_url": "https://www.rd.go.th/english/6043.html",
+   "verified_on": "2026-12-06"
+  },
+  {
+   "country": "IS", "tax_name": "VAT (VSK)", "kind": "standard", "rate": "24", "effective_from": null,
+   "coverage": "complete",
+   "note": "Standard rate. Reduced rate 11% (e.g. food, accommodation, books).",
+   "source_name": "Iceland Revenue and Customs (Skatturinn)",
+   "source_url": "https://www.skatturinn.is/english/companies/value-added-tax/",
+   "verified_on": "2026-12-06"
+  },
+  {
+   "country": "FO", "tax_name": "VAT (MVG)", "kind": "standard", "rate": "25", "effective_from": null,
+   "coverage": "complete",
+   "note": "VAT on all commercial sales and services in the Faroe Islands.",
+   "source_name": "TAKS (Faroese Tax and Customs Administration)",
+   "source_url": "https://taks.fo/en/business/vat/general-about-vat",
+   "verified_on": "2026-12-06"
+  },
+  {
+   "country": "JE", "tax_name": "GST", "kind": "standard", "rate": "5", "effective_from": null,
+   "coverage": "complete",
+   "note": "5% on most goods and services, including imports. Some supplies are zero-rated or exempt.",
+   "source_name": "Government of Jersey (gov.je): GST",
+   "source_url": "https://www.gov.je/TaxesMoney/GST/GSTCustomers/Pages/index.aspx",
+   "verified_on": "2026-12-06"
+  },
+  {
+   "country": "IM", "tax_name": "VAT", "kind": "standard", "rate": "20", "effective_from": "2011-01-04",
+   "coverage": "complete",
+   "note": "The Isle of Man is treated as part of the UK for VAT, so UK VAT rates apply (standard 20%, reduced 5%).",
+   "source_name": "HM Revenue & Customs: VAT Isle of Man manual (VIOM01000)",
+   "source_url": "https://www.gov.uk/hmrc-internal-manuals/vat-isle-of-man-manual/viom01000",
+   "verified_on": "2026-12-06"
+  },
+  {
+   "country": "GG", "tax_name": "VAT / GST", "kind": "none", "rate": null, "effective_from": null,
+   "coverage": "partial",
+   "note": "Guernsey has no VAT or GST (it is outside the UK VAT area). A GST has been proposed for the future; GlobeTax will add it once enacted.",
+   "source_name": "States of Guernsey: Claiming back VAT",
+   "source_url": "https://gov.gg/article/120182/Claiming-back-VAT",
+   "verified_on": "2026-12-06"
+  },
+  {
+   "country": "MC", "tax_name": "VAT (TVA)", "kind": "standard", "rate": "20", "effective_from": null,
+   "coverage": "complete",
+   "note": "Monaco levies VAT on the same basis and at the same rates as France: usual rate 20%, reduced 10% and 5.5%.",
+   "source_name": "Government of Monaco (MonEntreprise): Value Added Tax",
+   "source_url": "https://monentreprise.gouv.mc/en/themes/accounting-obligations-and-tax/tax/vat/vat",
+   "verified_on": "2026-12-06"
+  },
+  {
+   "country": "LI", "tax_name": "VAT (MWST)", "kind": "standard", "rate": "8.1", "effective_from": "2024-01-01",
+   "coverage": "complete",
+   "note": "Liechtenstein applies Swiss VAT law by treaty. Normal rate 8.1%, reduced 2.6%, accommodation 3.8%.",
+   "source_name": "Government of Liechtenstein: report on amending VAT rates (BuA 19/2023)",
+   "source_url": "https://www.llv.li/files/srk/bua_019_2023_bua_abanderung-der-mehrwertsteuer.pdf",
+   "verified_on": "2026-12-06"
+  },
+  {
+   "country": "AD", "tax_name": "IGI", "kind": "standard", "rate": "4.5", "effective_from": null,
+   "coverage": "partial",
+   "note": "General indirect tax (IGI) general rate 4.5%. Other rates: 0% and 1% (basic necessities), 2.5% (some operations), 9.5% (banking and financial services).",
+   "source_name": "Consell General d'Andorra: Llei 11/2012 de l'impost general indirecte",
+   "source_url": "https://www.consellgeneral.ad/fitxers/documents/lleis-2012/llei-11-2012.pdf",
+   "verified_on": "2026-12-06"
+  },
+  {
+   "country": "GP", "tax_name": "VAT (TVA)", "kind": "standard", "rate": "8.5", "effective_from": null,
+   "coverage": "complete",
+   "note": "French overseas department: normal rate 8.5%, reduced 2.1% (not the 20% of mainland France).",
+   "source_name": "impots.gouv.fr: VAT rates in the overseas departments",
+   "source_url": "https://www.impots.gouv.fr/professionnel/questions/quels-sont-les-differents-taux-de-tva-applicables-dans-les-dom",
+   "verified_on": "2026-12-06"
+  },
+  {
+   "country": "MQ", "tax_name": "VAT (TVA)", "kind": "standard", "rate": "8.5", "effective_from": null,
+   "coverage": "complete",
+   "note": "French overseas department: normal rate 8.5%, reduced 2.1% (not the 20% of mainland France).",
+   "source_name": "impots.gouv.fr: VAT rates in the overseas departments",
+   "source_url": "https://www.impots.gouv.fr/professionnel/questions/quels-sont-les-differents-taux-de-tva-applicables-dans-les-dom",
+   "verified_on": "2026-12-06"
+  },
+  {
+   "country": "RE", "tax_name": "VAT (TVA)", "kind": "standard", "rate": "8.5", "effective_from": null,
+   "coverage": "complete",
+   "note": "French overseas department: normal rate 8.5%, reduced 2.1% (not the 20% of mainland France).",
+   "source_name": "impots.gouv.fr: VAT rates in the overseas departments",
+   "source_url": "https://www.impots.gouv.fr/professionnel/questions/quels-sont-les-differents-taux-de-tva-applicables-dans-les-dom",
+   "verified_on": "2026-12-06"
+  },
+  {
+   "country": "GF", "tax_name": "VAT (TVA)", "kind": "none", "rate": null, "effective_from": null,
+   "coverage": "partial",
+   "note": "French VAT is provisionally not applicable in French Guiana. Local taxes such as octroi de mer may apply to imports.",
+   "source_name": "impots.gouv.fr: VAT rates in the overseas departments",
+   "source_url": "https://www.impots.gouv.fr/professionnel/questions/quels-sont-les-differents-taux-de-tva-applicables-dans-les-dom",
+   "verified_on": "2026-12-06"
+  },
+  {
+   "country": "YT", "tax_name": "VAT (TVA)", "kind": "none", "rate": null, "effective_from": null,
+   "coverage": "partial",
+   "note": "French VAT is provisionally not applicable in Mayotte. Local taxes such as octroi de mer may apply to imports.",
+   "source_name": "impots.gouv.fr: VAT rates in the overseas departments",
+   "source_url": "https://www.impots.gouv.fr/professionnel/questions/quels-sont-les-differents-taux-de-tva-applicables-dans-les-dom",
+   "verified_on": "2026-12-06"
+  },
+  {
+   "country": "HK", "tax_name": "VAT / GST", "kind": "none", "rate": null, "effective_from": null,
+   "coverage": "partial",
+   "note": "Hong Kong has no sales tax, VAT or GST. Excise duty applies only to liquor, tobacco, hydrocarbon oil and methyl alcohol.",
+   "source_name": "InvestHK (Government of the Hong Kong SAR): low and simple tax system",
+   "source_url": "https://www.investhk.gov.hk/en/why-hong-kong/low-and-simple-tax-system/",
+   "verified_on": "2026-12-06"
+  },
+  {
+   "country": "PA", "tax_name": "ITBMS", "kind": "standard", "rate": "7", "effective_from": "2010-07-01",
+   "coverage": "partial",
+   "note": "General rate 7% (Law 8 of 2010, art. 76). Higher rates: 10% alcoholic drinks and hotel services, 15% tobacco.",
+   "source_name": "Panama Dirección General de Ingresos (DGI): ITBMS",
+   "source_url": "https://dgi.mef.gob.pa/itbms/Generalidades.php",
+   "verified_on": "2026-12-06"
+  },
+  {
+   "country": "NA", "tax_name": "VAT", "kind": "standard", "rate": "15", "effective_from": null,
+   "coverage": "complete",
+   "note": "Standard rate 15%; a limited range of goods and services is zero-rated or exempt.",
+   "source_name": "Namibia Ministry of Finance: Tax Policy Unit",
+   "source_url": "https://mof.gov.na/tax-policy-unit",
+   "verified_on": "2026-12-06"
+  },
+  {
+   "country": "LS", "tax_name": "VAT", "kind": "standard", "rate": "15", "effective_from": null,
+   "coverage": "complete",
+   "note": "Standard rate 15%, including import VAT on goods bought from South Africa.",
+   "source_name": "Revenue Services Lesotho (RSL): import VAT guide",
+   "source_url": "https://www.rsl.org.ls/sites/default/files/2026-04/Guide%20on%20payment%20of%20import%20VAT%20on%20goods%20purchased%20from%20South%20Africa.pdf",
+   "verified_on": "2026-12-06"
   }
  ]
 }

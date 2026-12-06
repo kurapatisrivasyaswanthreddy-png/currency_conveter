@@ -187,6 +187,7 @@ def _from_rule(rule: tax_rules.TaxRule, base, currency, situation_on, common) ->
         source_type="official_rule",
         effective_from=rule.effective_from,
         verified_on=rule.verified_on,
+        valid_until=rule.valid_until,
         stale=tax_rules.is_stale(rule, datetime.now(timezone.utc).date()),
         coverage=rule.coverage,
         coverage_note=rule.note,
@@ -204,6 +205,16 @@ def _from_rule(rule: tax_rules.TaxRule, base, currency, situation_on, common) ->
             reason=(
                 f"GlobeTax's stored rule for {common['country'].name} applies from "
                 f"{rule.effective_from.isoformat()}; the rate before that date is not recorded."
+            ),
+            **meta, **common,
+        )
+    if rule.valid_until and situation_on > rule.valid_until:
+        return TaxBlock(
+            status="unavailable", tax_name=rule.tax_name, rate=None, taxable_amount=None,
+            tax_amount=None,
+            reason=(
+                f"GlobeTax's stored rate for {common['country'].name} was only confirmed until "
+                f"{rule.valid_until.isoformat()} (temporary rate); it has not been re-checked for later dates."
             ),
             **meta, **common,
         )

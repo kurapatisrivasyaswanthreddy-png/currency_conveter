@@ -27,6 +27,7 @@ class TaxRule:
     source_name: str
     source_url: str
     verified_on: date
+    valid_until: date | None = None  # for temporary rates (e.g. Thailand's reduced 7%)
 
 
 @lru_cache
@@ -45,6 +46,7 @@ def _load() -> tuple[dict[str, TaxRule], int]:
             source_name=r["source_name"],
             source_url=r["source_url"],
             verified_on=date.fromisoformat(r["verified_on"]),
+            valid_until=date.fromisoformat(r["valid_until"]) if r.get("valid_until") else None,
         )
     return rules, int(raw["meta"]["review_after_days"])
 

@@ -18,7 +18,8 @@ It is built in phases. **Phase 1 (current): real-time currency converter.**
 | Simple flow: enter amount → pick **From country** and **To country** → press **Convert** | ✅ |
 | **Converted amount + tax = total**, with every step explained | ✅ |
 | Verified VAT for the 27 EU countries, **live from the European Commission (TEDB)** | ✅ |
-| Destination tax for 15 more countries (UK, India, Japan, Canada, Australia, …) from **official government sources**, with source link, in-force date and check date | ✅ |
+| Destination tax for 30 more countries (UK, India, Japan, Canada, Australia, Türkiye, Thailand, …) from **official government sources**, with source link, in-force date and check date | ✅ |
+| "tax ✓" / "no VAT" badges in the country picker; result shows the country name with the tax and total | ✅ |
 | Other countries: tax marked "unavailable", or a rate the user types (labelled unverified) | ✅ |
 | 246 countries with flags; currency per country from ISO 4217 (SIX Group) | ✅ |
 | Countries whose currency has no rate source are shown as "no rate" (never guessed) | ✅ |
@@ -375,7 +376,7 @@ cannot be selected, so GlobeTax never makes up a rate.
 **How the destination tax is found** (in this order):
 
 1. **EU (27 countries):** live from the European Commission TEDB (above).
-2. **Stored official rules (15 countries + US):** `backend/app/data/tax_rules.json`. Each rule
+2. **Stored official rules (30 countries, plus 5 with no national VAT):** `backend/app/data/tax_rules.json`. Each rule
    holds the rate, the date it came into force, an official source link (government or tax
    authority) and the date GlobeTax checked it. The app shows all of these.
 
@@ -396,13 +397,31 @@ cannot be selected, so GlobeTax never makes up a rate.
    | South Korea | VAT | 10% | complete |
    | Switzerland | MWST | 8.1% | complete |
    | United Kingdom | VAT | 20% | complete |
+   | Türkiye | KDV | 20% | partial: 10%/1% reduced |
+   | Thailand | VAT | 7% (temporary, until 30 Sep 2027) | complete |
+   | Iceland | VSK | 24% | complete |
+   | Faroe Islands | MVG | 25% | complete |
+   | Jersey | GST | 5% | complete |
+   | Isle of Man | VAT (UK rules) | 20% | complete |
+   | Monaco | TVA (French rules) | 20% | complete |
+   | Liechtenstein | MWST (Swiss rules) | 8.1% | complete |
+   | Andorra | IGI | 4.5% | partial: 0/1/2.5/9.5% |
+   | Guadeloupe, Martinique, Réunion | TVA | 8.5% | complete |
+   | Panama | ITBMS | 7% | partial: 10%/15% on some goods |
+   | Namibia, Lesotho | VAT | 15% | complete |
    | United States | none (no national VAT/sales tax) | — | states/cities set sales tax; user can enter it |
+   | Hong Kong, Guernsey, French Guiana, Mayotte | none (no VAT/GST) | — | stated by official source |
+
+   In the country picker, **tax ✓** marks countries with a verified rate and **no VAT** marks
+   countries with no national VAT/GST.
 
    Safeguards: a rule is **not used for dates before it came into force**; a rule not re-checked
    for 180 days shows a "re-check" warning; "partial" rules show what they do not cover.
    **To update a rule:** edit `tax_rules.json` (rate, `effective_from`, `source_url`,
-   `verified_on`), then run `python -m pytest`. Thailand is left out on purpose: its 7% is a
-   temporary decree-based reduction whose current status could not be confirmed.
+   `verified_on`, optional `valid_until` for temporary rates), then run `python -m pytest`.
+   A temporary rate (Thailand) is **not used after `valid_until`** until it is re-checked.
+   Left out on purpose (sources conflicting or not official enough, checked Dec 2026):
+   Indonesia, Malaysia, Montenegro, Ecuador, El Salvador, Puerto Rico, Brazil (no single national rate).
 3. **Any other country:** tax is "not available", unless the user types a rate (shown as unverified).
 
 There is no free, official, worldwide tax-rate API (checked December 2026). Other options:

@@ -12,6 +12,31 @@ interface Props {
   disabled?: boolean;
 }
 
+/** Small label showing whether GlobeTax has a verified destination-tax source for the country. */
+function TaxBadge({ source }: { source: Country["tax_source"] }) {
+  if (source === "eu_tedb" || source === "official_rule") {
+    return (
+      <span
+        title="Tax rate verified from an official source"
+        className="shrink-0 rounded bg-teal-50 px-1.5 text-[10px] font-medium text-teal-700 ring-1 ring-teal-200"
+      >
+        tax ✓
+      </span>
+    );
+  }
+  if (source === "no_national_tax") {
+    return (
+      <span
+        title="No national VAT/GST (official source)"
+        className="shrink-0 rounded bg-slate-100 px-1.5 text-[10px] text-slate-600"
+      >
+        no VAT
+      </span>
+    );
+  }
+  return null;
+}
+
 /**
  * Searchable country picker. Search by country name, country code or currency code.
  * Countries whose currency has no rate source yet are listed but cannot be picked.
@@ -131,8 +156,9 @@ export function CountrySelect({ label, value, countries, onChange, disabled }: P
             {selected?.name ?? (countries.length === 0 ? "Country list unavailable" : "Select country")}
           </span>
           {selected?.rate_currency && (
-            <span className="block truncate text-xs text-slate-500">
+            <span className="flex items-center gap-1.5 truncate text-xs text-slate-500">
               {selected.rate_currency} · {selected.currencies.find((c) => c.code === selected.rate_currency)?.name}
+              <TaxBadge source={selected.tax_source} />
             </span>
           )}
         </span>
@@ -188,6 +214,7 @@ export function CountrySelect({ label, value, countries, onChange, disabled }: P
                   <span className="font-mono text-xs text-slate-500">
                     {c.rate_available ? c.rate_currency : codes}
                   </span>
+                  {c.rate_available && <TaxBadge source={c.tax_source} />}
                   {!c.rate_available && <span className="rounded bg-slate-100 px-1.5 text-[10px] text-slate-500">no rate</span>}
                   {isSelected && <Check className="size-4 text-teal-600" aria-hidden />}
                 </li>

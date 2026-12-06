@@ -48,7 +48,10 @@ export function TotalResult({ data, stale }: Props) {
           />
         </dl>
         <div className="mt-3 flex items-end justify-between gap-3 border-t border-white/15 pt-3">
-          <span className="text-sm text-slate-300">{total.includes_tax ? "Total" : "Total (tax not included)"}</span>
+          <span className="text-sm text-slate-300">
+            Total in {data.to_country.name}
+            {total.includes_tax ? " (incl. tax)" : " (tax not included)"}
+          </span>
           <span className="text-3xl font-semibold tracking-tight tabular-nums sm:text-4xl">
             {formatDecimal(total.amount)} <span className="text-teal-300">{cur}</span>
           </span>
@@ -116,6 +119,7 @@ export function TotalResult({ data, stale }: Props) {
             {tax.rate_situation_date && <Row k="Rate valid on" v={formatCalendarDate(tax.rate_situation_date)} />}
             {tax.rate_record_date && <Row k="Source record date" v={formatCalendarDate(tax.rate_record_date)} />}
             {tax.effective_from && <Row k="Rate in force since" v={formatCalendarDate(tax.effective_from)} />}
+            {tax.valid_until && <Row k="Temporary rate until" v={formatCalendarDate(tax.valid_until)} />}
             {tax.verified_on && <Row k="Checked by GlobeTax" v={formatCalendarDate(tax.verified_on)} />}
             {tax.retrieved_at && (
               <Row
@@ -186,10 +190,10 @@ export function TotalResult({ data, stale }: Props) {
 }
 
 function TaxLabel({ tax }: { tax: TaxBlock }) {
-  if (tax.status === "unavailable") return <>Tax ({tax.country.name})</>;
+  if (tax.status === "unavailable") return <>{tax.country.name} tax</>;
   return (
     <>
-      {tax.tax_name} {tax.rate && pct(tax.rate)}{" "}
+      {tax.country.name} {tax.tax_name} {tax.rate && pct(tax.rate)}{" "}
       <span className="text-slate-400">({tax.status === "verified" ? "verified" : "your rate"})</span>
     </>
   );

@@ -112,6 +112,7 @@ export interface TaxBlock {
   source_type: "live_api" | "official_rule" | "user" | null;
   effective_from: string | null;
   verified_on: string | null;
+  valid_until: string | null;
   stale: boolean;
   coverage: "complete" | "partial" | null;
   coverage_note: string | null;

@@ -178,6 +178,39 @@ def test_united_states_accepts_user_sales_tax_rate(client):
     assert r.json()["total"]["amount"] == "108.88"
 
 
+def test_monaco_uses_french_rate_from_official_rule(client):
+    body = post(client, to_country="MC").json()
+    # MOCK FX: 100 USD x 0.9 = 90.00 EUR; stored rule 20% -> 18.00
+    assert body["tax"]["status"] == "verified"
+    assert body["tax"]["rate"] == "20"
+    assert body["total"]["amount"] == "108.00"
+
+
+def test_overseas_department_without_vat(client):
+    tax = post(client, to_country="GF").json()["tax"]  # French Guiana, EUR
+    assert tax["status"] == "unavailable"
+    assert "provisionally not applicable" in tax["reason"]
+
+
+def test_temporary_rate_not_used_after_valid_until():
+    from datetime import date
+    from decimal import Decimal
+
+    from app.api.routes.total_cost import _from_rule
+    from app.schemas.total_cost import CountryRef
+    from app.services import tax_rules
+
+    rule = tax_rules.get_rule("TH")
+    assert rule.valid_until == date(2027, 9, 30)
+    common = dict(country=CountryRef(code="TH", name="Thailand"), currency="THB",
+                  rate_situation_date=None)
+    inside = _from_rule(rule, Decimal("100.00"), "THB", date(2027, 1, 15), common)
+    assert inside.status == "verified" and inside.tax_amount == Decimal("7.00")
+    after = _from_rule(rule, Decimal("100.00"), "THB", date(2027, 10, 1), common)
+    assert after.status == "unavailable"
+    assert "only confirmed until 2027-09-30" in after.reason
+
+
 def test_stale_rule_detection():
     from dataclasses import replace
     from datetime import date
@@ -258,4 +291,6 @@ def test_countries_report_tax_coverage(client):
     assert by_code["IN"]["tax_source"] == "official_rule"
     assert by_code["US"]["tax_source"] == "no_national_tax"
     assert by_code["ME"]["tax_source"] is None
-    assert body["tax_verified_count"] == 27 + 15
+    assert by_code["HK"]["tax_source"] == "no_national_tax"
+    assert by_code["MC"]["tax_source"] == "official_rule"
+    assert body["tax_verified_count"] == 27 + 30

@@ -186,7 +186,9 @@ export function ConverterPage() {
                   </label>
                   <p className="mt-0.5 text-xs text-amber-800">
                     {taxSource === "no_national_tax"
-                      ? `${toCountry.name} has no national VAT or sales tax; states and cities set their own sales tax. `
+                      ? toCountry.code === "US"
+                        ? "The United States has no national VAT or sales tax; states and cities set their own sales tax. "
+                        : `${toCountry.name} has no national VAT or GST (official source). Local or special taxes may still apply. `
                       : `GlobeTax has no verified tax source for ${toCountry.name} yet. `}
                     If you know the rate, enter it. It will be marked as your own, unverified rate.
                   </p>
