@@ -97,25 +97,110 @@ def test_manual_rate_is_ignored_when_verified_rate_exists(client):
 
 
 # --------------------------------------------------------- no verified source
-def test_non_eu_country_has_no_invented_tax(client):
-    body = post(client, to_country="IN").json()
+def test_country_without_any_source_has_no_invented_tax(client):
+    # Montenegro uses EUR but is not an EU member and has no stored rule.
+    body = post(client, to_country="ME").json()
     assert body["tax"]["status"] == "unavailable"
     assert body["tax"]["tax_amount"] is None
-    assert "no verified tax-rate source for India" in body["tax"]["reason"]
+    assert "no verified tax-rate source for Montenegro" in body["tax"]["reason"]
     assert body["total"]["includes_tax"] is False
     assert body["total"]["amount"] == body["conversion"]["converted_amount"]
 
 
-def test_user_entered_rate_for_non_eu_country(client):
-    body = post(client, to_country="IN", manual_tax_rate="18").json()
+def test_user_entered_rate_when_no_source(client):
+    body = post(client, to_country="ME", manual_tax_rate="21").json()
     tax = body["tax"]
-    # MOCK: 100 x 83.12345 = 8312.345 -> 8312.35 INR; 18% = 1496.223 -> 1496.22
+    # MOCK: 100 USD x 0.9 = 90.00 EUR; 21% = 18.90
     assert tax["status"] == "user_entered"
-    assert tax["tax_amount"] == "1496.22"
+    assert tax["source_type"] == "user"
+    assert tax["tax_amount"] == "18.90"
     assert "not been verified" in tax["reason"]
     assert tax["source"] is None
-    assert body["total"]["amount"] == "9808.57"
+    assert body["total"]["amount"] == "108.90"
     assert body["total"]["includes_tax"] is True
+
+
+# ------------------------------------------- stored official rules (non-EU)
+def test_india_uses_official_gst_rule(client):
+    body = post(client, to_country="IN").json()
+    tax = body["tax"]
+    # Rate 18% comes from app/data/tax_rules.json (official source); FX is MOCK:
+    # 100 x 83.12345 = 8312.345 -> 8312.35 INR; 18% = 1496.223 -> 1496.22
+    assert tax["status"] == "verified"
+    assert tax["source_type"] == "official_rule"
+    assert tax["tax_name"] == "GST"
+    assert tax["rate"] == "18"
+    assert tax["tax_amount"] == "1496.22"
+    assert tax["coverage"] == "partial"
+    assert "40%" in tax["coverage_note"]
+    assert tax["effective_from"] == "2025-09-22"
+    assert tax["verified_on"]
+    assert "gstcouncil.gov.in" in tax["source"]["url"]
+    assert body["total"] == {
+        "amount": "9808.57",
+        "currency": "INR",
+        "includes_tax": True,
+        "formula": "Total = C + T",
+        "calculation": "8312.35 + 1496.22 = 9808.57",
+    }
+
+
+def test_manual_rate_is_ignored_when_official_rule_exists(client):
+    tax = post(client, to_country="IN", manual_tax_rate="5").json()["tax"]
+    assert tax["source_type"] == "official_rule"
+    assert tax["rate"] == "18"
+
+
+def test_rule_not_used_before_its_effective_date(client):
+    # MOCK historical rate exists for INR; India's stored rule starts 2025-09-22.
+    body = post(client, to_country="IN", date="2024-01-13").json()
+    assert body["tax"]["status"] == "unavailable"
+    assert "applies from 2025-09-22" in body["tax"]["reason"]
+    assert body["total"]["includes_tax"] is False
+
+
+def test_united_states_has_no_national_tax(client):
+    # The mock rate source only has a USD base, so use US -> US (same currency, rate 1).
+    r = client.post(URL, json={"amount": "100", "from_country": "US", "to_country": "US"})
+    tax = r.json()["tax"]
+    assert tax["status"] == "unavailable"
+    assert "no national VAT" in tax["reason"]
+    assert "trade.gov" in tax["source"]["url"]
+
+
+def test_united_states_accepts_user_sales_tax_rate(client):
+    r = client.post(
+        URL, json={"amount": "100", "from_country": "US", "to_country": "US", "manual_tax_rate": "8.875"}
+    )
+    tax = r.json()["tax"]
+    assert tax["status"] == "user_entered"
+    assert tax["tax_amount"] == "8.88"  # 100 x 8.875% = 8.875 -> 8.88 (half up)
+    assert r.json()["total"]["amount"] == "108.88"
+
+
+def test_stale_rule_detection():
+    from dataclasses import replace
+    from datetime import date
+
+    from app.services import tax_rules
+
+    rule = tax_rules.get_rule("IN")
+    old = replace(rule, verified_on=date(2020, 1, 1))
+    assert tax_rules.is_stale(old, date(2026, 12, 6)) is True
+    assert tax_rules.is_stale(replace(rule, verified_on=date(2026, 12, 1)), date(2026, 12, 6)) is False
+
+
+def test_all_stored_rules_are_well_formed():
+    from app.services import eu_vat, tax_rules
+
+    rules = tax_rules._load()[0]
+    for code, rule in rules.items():
+        assert rule.source_url.startswith("http"), code
+        assert not eu_vat.covers(code), f"{code} is EU: use the live TEDB source instead"
+        if rule.kind == "standard":
+            assert rule.rate is not None and 0 < rule.rate < 100, code
+        else:
+            assert rule.rate is None, code
 
 
 # ------------------------------------------------------------- failure paths
@@ -168,8 +253,9 @@ def test_request_validation(client, bad):
 
 def test_countries_report_tax_coverage(client):
     body = client.get("/api/countries").json()
-    de = next(c for c in body["countries"] if c["code"] == "DE")
-    india = next(c for c in body["countries"] if c["code"] == "IN")
-    assert de["tax_source"] == "eu_tedb"
-    assert india["tax_source"] is None
-    assert body["tax_verified_count"] == 27
+    by_code = {c["code"]: c for c in body["countries"]}
+    assert by_code["DE"]["tax_source"] == "eu_tedb"
+    assert by_code["IN"]["tax_source"] == "official_rule"
+    assert by_code["US"]["tax_source"] == "no_national_tax"
+    assert by_code["ME"]["tax_source"] is None
+    assert body["tax_verified_count"] == 27 + 15

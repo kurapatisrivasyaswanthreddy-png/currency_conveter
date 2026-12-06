@@ -4,7 +4,8 @@ Steps
   1. Resolve both countries to the currency used for conversion.
   2. Convert the amount with the live reference rate (Frankfurter).
   3. Look up the destination country's standard VAT rate from a verified source
-     (EU TEDB for the 27 EU member states). If there is none, use a rate the user
+     (EU TEDB live for the 27 EU member states, else a stored rule from an official
+     publication in app/data/tax_rules.json). If there is none, use a rate the user
      typed (clearly labelled), or report the tax as unavailable. Never guess.
   4. T = B × v / 100 and Total = B + T, with every step explained.
 """
@@ -24,7 +25,7 @@ from app.schemas.total_cost import (
     TotalCostRequest,
     TotalCostResponse,
 )
-from app.services import eu_vat
+from app.services import eu_vat, tax_rules
 from app.services.conversion import perform_conversion, plain
 from app.services.countries import load_country_data, pick_rate_currency
 from app.services.frankfurter import FrankfurterClient
@@ -145,22 +146,80 @@ async def _tax_block(tedb, to_ref, currency, base, situation_on, body) -> TaxBlo
             source=SourceInfo(
                 name=eu_vat.SOURCE_NAME, url=eu_vat.SOURCE_URL, description=eu_vat.SOURCE_DESCRIPTION
             ),
+            source_type="live_api",
+            coverage="complete",
             reduced_rates=rates.reduced_rates,
             special_regimes=rates.special_regimes,
             source_comment=rates.comment,
             **common,
         )
 
+    rule = tax_rules.get_rule(to_ref.code)
+    if rule is not None:
+        block = _from_rule(rule, base, currency, situation_on, common)
+        # e.g. US (no national tax): the user may still enter their state/local sales-tax rate.
+        if block.status == "unavailable" and body.manual_tax_rate is not None:
+            return _user_entered(body, base, common, extra_reason=block.reason or "")
+        return block
+
     reason = (
         f"GlobeTax has no verified tax-rate source for {to_ref.name} yet. "
-        "Verified rates are currently available for the 27 EU countries "
-        "(European Commission TEDB)."
+        "Verified rates: 27 EU countries (live, European Commission) and "
+        f"{tax_rules.standard_rule_count()} other countries (official publications)."
     )
     if body.manual_tax_rate is not None:
         return _user_entered(body, base, common, extra_reason=reason)
     return TaxBlock(
         status="unavailable", tax_name="Tax", rate=None, taxable_amount=None, tax_amount=None,
         reason=reason + " You can enter a rate yourself.", **common,
+    )
+
+
+def _from_rule(rule: tax_rules.TaxRule, base, currency, situation_on, common) -> TaxBlock:
+    """Build the tax block from a stored, source-backed national rule."""
+    source = SourceInfo(
+        name=rule.source_name,
+        url=rule.source_url,
+        description=f"Official publication, checked by GlobeTax on {rule.verified_on.isoformat()}.",
+    )
+    meta = dict(
+        source=source,
+        source_type="official_rule",
+        effective_from=rule.effective_from,
+        verified_on=rule.verified_on,
+        stale=tax_rules.is_stale(rule, datetime.now(timezone.utc).date()),
+        coverage=rule.coverage,
+        coverage_note=rule.note,
+    )
+
+    if rule.kind == "none":
+        return TaxBlock(
+            status="unavailable", tax_name=rule.tax_name, rate=None, taxable_amount=None,
+            tax_amount=None, reason=rule.note, **meta, **common,
+        )
+    if rule.effective_from and situation_on < rule.effective_from:
+        return TaxBlock(
+            status="unavailable", tax_name=rule.tax_name, rate=None, taxable_amount=None,
+            tax_amount=None,
+            reason=(
+                f"GlobeTax's stored rule for {common['country'].name} applies from "
+                f"{rule.effective_from.isoformat()}; the rate before that date is not recorded."
+            ),
+            **meta, **common,
+        )
+
+    result = calculate_vat(base, rule.rate, currency)
+    return TaxBlock(
+        status="verified",
+        tax_name=rule.tax_name,
+        rate=rule.rate,
+        rate_type="standard",
+        taxable_amount=result.taxable_amount,
+        tax_amount=result.tax_amount,
+        tax_amount_unrounded=result.tax_unrounded,
+        calculation=explain_tax(result),
+        **meta,
+        **common,
     )
 
 
@@ -171,6 +230,7 @@ def _user_entered(body, base, common, extra_reason: str) -> TaxBlock:
         tax_name="Tax",
         rate=result.rate,
         rate_type="user-entered",
+        source_type="user",
         taxable_amount=result.taxable_amount,
         tax_amount=result.tax_amount,
         tax_amount_unrounded=result.tax_unrounded,

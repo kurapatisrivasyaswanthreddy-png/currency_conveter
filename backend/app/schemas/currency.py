@@ -58,7 +58,9 @@ class Country(BaseModel):
     )
     rate_available: bool
     tax_source: str | None = Field(
-        default=None, description="'eu_tedb' if a verified VAT source covers this country, else null"
+        default=None,
+        description="eu_tedb (live EU API), official_rule (stored rule from an official source), "
+        "no_national_tax, or null (no verified source)",
     )
     note: str | None = None
 

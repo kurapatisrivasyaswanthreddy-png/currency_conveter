@@ -24,7 +24,7 @@ from app.schemas.currency import (
     ExchangeRatesResponse,
     RateItem,
 )
-from app.services import eu_vat, money
+from app.services import eu_vat, money, tax_rules
 from app.services.conversion import (
     MAX_AMOUNT,
     frankfurter_source,
@@ -35,6 +35,16 @@ from app.services.countries import load_country_data, pick_rate_currency
 from app.services.frankfurter import SOURCE_NAME, SOURCE_URL, FrankfurterClient
 
 router = APIRouter(tags=["Currency"])
+
+
+def _tax_source(country: str) -> str | None:
+    """eu_tedb (live EU API), official_rule (stored, verified rule), no_national_tax, or None."""
+    if eu_vat.covers(country):
+        return "eu_tedb"
+    rule = tax_rules.get_rule(country)
+    if rule is None:
+        return None
+    return "no_national_tax" if rule.kind == "none" else "official_rule"
 
 
 @router.get("/countries", response_model=CountriesResponse, summary="List countries and their currencies")
@@ -62,7 +72,7 @@ async def list_countries(
                 currencies=[CountryCurrency(**cur) for cur in c["currencies"]],
                 rate_currency=rate_currency,
                 rate_available=rate_currency is not None,
-                tax_source="eu_tedb" if eu_vat.covers(c["code"]) else None,
+                tax_source=_tax_source(c["code"]),
                 note=note,
             )
         )
@@ -71,7 +81,7 @@ async def list_countries(
     return CountriesResponse(
         count=len(items),
         available_count=sum(1 for i in items if i.rate_available),
-        tax_verified_count=sum(1 for i in items if i.tax_source),
+        tax_verified_count=sum(1 for i in items if i.tax_source in ("eu_tedb", "official_rule")),
         countries=items,
         sources=[
             DataSourceRef(

@@ -54,7 +54,8 @@ export function ConverterPage() {
   const toCountry = list.find((c) => c.code === toCode);
   const amount = normalizeAmountInput(amountInput);
   const effectiveDate = showDate ? date : "";
-  const verifiedTax = !!toCountry?.tax_source;
+  const taxSource = toCountry?.tax_source ?? null;
+  const verifiedTax = taxSource === "eu_tedb" || taxSource === "official_rule";
   const manualRate = verifiedTax ? undefined : parseRate(rateInput);
   const rateInvalid = manualRate === null;
   const requestKey = `${fromCode}|${toCode}|${amount}|${effectiveDate}|${manualRate ?? ""}`;
@@ -172,16 +173,21 @@ export function ConverterPage() {
                 <p className="flex items-start gap-2 rounded-xl border border-teal-200 bg-teal-50 px-3 py-2.5 text-sm text-teal-900">
                   <BadgeCheck className="mt-0.5 size-4 shrink-0" aria-hidden />
                   <span>
-                    {toCountry.name}'s VAT rate will be fetched live from the European Commission (official source).
+                    {taxSource === "eu_tedb"
+                      ? `${toCountry.name}'s VAT rate will be fetched live from the European Commission (official source).`
+                      : `${toCountry.name}'s national tax rate will be applied automatically, from an official government publication.`}
                   </span>
                 </p>
               ) : (
                 <div className="rounded-xl border border-amber-200 bg-amber-50 p-3">
                   <label htmlFor={rateId} className="block text-sm font-medium text-amber-900">
-                    Tax rate for {toCountry.name} <span className="font-normal">(optional, %)</span>
+                    {taxSource === "no_national_tax" ? "Sales-tax rate" : "Tax rate"} for {toCountry.name}{" "}
+                    <span className="font-normal">(optional, %)</span>
                   </label>
                   <p className="mt-0.5 text-xs text-amber-800">
-                    GlobeTax has no verified tax source for {toCountry.name} yet (verified rates: 27 EU countries).
+                    {taxSource === "no_national_tax"
+                      ? `${toCountry.name} has no national VAT or sales tax; states and cities set their own sales tax. `
+                      : `GlobeTax has no verified tax source for ${toCountry.name} yet. `}
                     If you know the rate, enter it. It will be marked as your own, unverified rate.
                   </p>
                   <input
@@ -305,8 +311,10 @@ export function ConverterPage() {
               <li>Country currencies follow ISO 4217 (SIX Group).</li>
               {countries.data && (
                 <li>
-                  Verified VAT rates: {countries.data.tax_verified_count} EU countries, live from the European
-                  Commission's TEDB. Other countries: no tax unless you enter a rate yourself.
+                  Destination tax is verified for {countries.data.tax_verified_count} countries: the 27 EU countries
+                  live from the European Commission's TEDB, and the others from official government publications
+                  (each result shows its source link and check date). Other countries: no tax unless you enter a rate
+                  yourself.
                 </li>
               )}
             </ul>

@@ -34,7 +34,7 @@ export interface Country {
   currencies: { code: string; name: string; minor_units: number | null }[];
   rate_currency: string | null;
   rate_available: boolean;
-  tax_source: string | null; // "eu_tedb" when verified VAT rates are available
+  tax_source: "eu_tedb" | "official_rule" | "no_national_tax" | null;
   note: string | null;
 }
 
@@ -108,6 +108,13 @@ export interface TaxBlock {
   rate_record_date: string | null;
   retrieved_at: string | null;
   source: SourceInfo | null;
+  /** live_api: EU TEDB; official_rule: stored rule from an official publication; user: typed by the user */
+  source_type: "live_api" | "official_rule" | "user" | null;
+  effective_from: string | null;
+  verified_on: string | null;
+  stale: boolean;
+  coverage: "complete" | "partial" | null;
+  coverage_note: string | null;
   reduced_rates: string[];
   special_regimes: string[];
   source_comment: string | null;

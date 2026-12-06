@@ -93,7 +93,19 @@ export function TotalResult({ data, stale }: Props) {
       {/* ---------------- Step 2: tax ---------------- */}
       <Explainer title={`Step 2 · ${tax.tax_name} in ${tax.country.name}`}>
         {tax.status === "unavailable" ? (
-          <Row k="Result" v={<span className="text-amber-800">{tax.reason}</span>} />
+          <>
+            <Row k="Result" v={<span className="text-amber-800">{tax.reason}</span>} />
+            {tax.source && (
+              <Row
+                k="Source"
+                v={
+                  <a href={tax.source.url} target="_blank" rel="noreferrer" className="text-blue-700 hover:underline">
+                    {tax.source.name}
+                  </a>
+                }
+              />
+            )}
+          </>
         ) : (
           <>
             <Row k="Formula" v={<code>{tax.formula}</code>} />
@@ -103,6 +115,8 @@ export function TotalResult({ data, stale }: Props) {
             <Row k="T: rounded" v={`${formatDecimal(tax.tax_amount!)} ${cur}`} mono />
             {tax.rate_situation_date && <Row k="Rate valid on" v={formatCalendarDate(tax.rate_situation_date)} />}
             {tax.rate_record_date && <Row k="Source record date" v={formatCalendarDate(tax.rate_record_date)} />}
+            {tax.effective_from && <Row k="Rate in force since" v={formatCalendarDate(tax.effective_from)} />}
+            {tax.verified_on && <Row k="Checked by GlobeTax" v={formatCalendarDate(tax.verified_on)} />}
             {tax.retrieved_at && (
               <Row
                 k="Retrieved"
@@ -184,13 +198,34 @@ function TaxLabel({ tax }: { tax: TaxBlock }) {
 function StatusBanner({ tax }: { tax: TaxBlock }) {
   if (tax.status === "verified") {
     return (
-      <p className="flex gap-2 rounded-xl border border-teal-200 bg-teal-50 p-3 text-sm text-teal-900">
-        <BadgeCheck className="mt-0.5 size-4 shrink-0" aria-hidden />
-        <span>
-          Verified: {tax.country.name}'s standard VAT rate comes live from the European Commission's official
-          database.
-        </span>
-      </p>
+      <div className="space-y-2">
+        <p className="flex gap-2 rounded-xl border border-teal-200 bg-teal-50 p-3 text-sm text-teal-900">
+          <BadgeCheck className="mt-0.5 size-4 shrink-0" aria-hidden />
+          <span>
+            {tax.source_type === "live_api"
+              ? `Verified: ${tax.country.name}'s standard VAT rate comes live from the European Commission's official database.`
+              : `Verified: ${tax.country.name}'s standard ${tax.tax_name} rate comes from an official government publication` +
+                (tax.verified_on ? `, checked by GlobeTax on ${formatCalendarDate(tax.verified_on)}.` : ".")}
+          </span>
+        </p>
+        {tax.coverage === "partial" && tax.coverage_note && (
+          <p className="flex gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+            <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
+            <span>
+              <strong className="font-semibold">Partial coverage:</strong> {tax.coverage_note}
+            </span>
+          </p>
+        )}
+        {tax.stale && (
+          <p className="flex gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+            <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
+            <span>
+              This stored rate has not been re-checked recently. Confirm it with the official source before relying
+              on it.
+            </span>
+          </p>
+        )}
+      </div>
     );
   }
   if (tax.status === "user_entered") {

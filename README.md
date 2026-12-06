@@ -18,6 +18,7 @@ It is built in phases. **Phase 1 (current): real-time currency converter.**
 | Simple flow: enter amount → pick **From country** and **To country** → press **Convert** | ✅ |
 | **Converted amount + tax = total**, with every step explained | ✅ |
 | Verified VAT for the 27 EU countries, **live from the European Commission (TEDB)** | ✅ |
+| Destination tax for 15 more countries (UK, India, Japan, Canada, Australia, …) from **official government sources**, with source link, in-force date and check date | ✅ |
 | Other countries: tax marked "unavailable", or a rate the user types (labelled unverified) | ✅ |
 | 246 countries with flags; currency per country from ISO 4217 (SIX Group) | ✅ |
 | Countries whose currency has no rate source are shown as "no rate" (never guessed) | ✅ |
@@ -54,10 +55,12 @@ globetax/
 │   │   │   ├── errors.py         ← error classes + uniform JSON error responses
 │   │   │   └── logging.py        ← log format
 │   │   ├── data/
-│   │   │   └── country_currencies.json ← country → currency snapshot (ISO 4217 + ISO 3166), with sources
+│   │   │   ├── country_currencies.json ← country → currency snapshot (ISO 4217 + ISO 3166), with sources
+│   │   │   └── tax_rules.json    ← non-EU national tax rates, each with official source + check date
 │   │   ├── services/
 │   │   │   ├── frankfurter.py    ← HTTP client for Frankfurter: timeouts, Decimal parsing, caching
 │   │   │   ├── eu_vat.py         ← client for the European Commission TEDB VAT service (SOAP/XML)
+│   │   │   ├── tax_rules.py      ← loads tax_rules.json; in-force date and "needs re-check" logic
 │   │   │   ├── conversion.py     ← shared conversion logic (used by /convert and /total-cost)
 │   │   │   ├── countries.py      ← loads the country snapshot, picks the convertible currency
 │   │   │   └── money.py          ← pure Decimal maths: C = A × R, ISO 4217 rounding
@@ -220,9 +223,9 @@ Open **http://localhost:5173**.
 | 3 | Type `1000`, press **Convert** (or Enter) | Summary: Converted amount ≈ 925 EUR, **+ VAT 19% (verified)**, **= Total**. |
 | 4 | Read Step 1, 2 and 3 below | Step 1 `C = A × R`; Step 2 `T = B × v / 100` with source TEDB, record date, reduced rates; Step 3 `Total = C + T`. Check the numbers add up. |
 | 5 | Change **To country** to France (type `fra`) | Blue hint "You changed the inputs. Press Convert…". Convert → VAT 20%. |
-| 6 | Change **To country** to India | An amber "Tax rate for India (optional)" box appears: there is no verified source. |
-| 7 | Press **Convert** with the rate empty | Tax "not available", Total labelled "(tax not included)". No tax is invented. |
-| 8 | Type `18` in the tax-rate box, **Convert** | "Tax 18% (your rate)", amber note "entered by you and has not been verified", total includes it. |
+| 6 | Change **To country** to India, **Convert** | Green note "national tax rate will be applied automatically". Result: **GST 18% (verified)**, "checked by GlobeTax on…", an amber "Partial coverage" note (0/5/18/40% slabs), Step 2 shows "Rate in force since 22 Sep 2025" and the GST Council source link. |
+| 7 | Change **To country** to Brazil, **Convert** with the rate box empty | Amber "Tax rate for Brazil (optional)" box. Tax "not available", Total "(tax not included)". No tax is invented. |
+| 8 | Type `17` in the tax-rate box, **Convert** | "Tax 17% (your rate)", amber note "entered by you and has not been verified", total includes it. (United States works the same way: no national tax, you can enter your state sales-tax rate.) |
 | 9 | Open a picker and type `nigeria` | Nigeria is listed but greyed out with "no rate" (its currency NGN has no rate source yet). |
 | 10 | Pick **Japan**, press **Convert** | The result has **no decimals** (JPY has 0 minor units). |
 | 11 | Type `12abc` and press **Convert** | Red hint "Enter a positive number…". No request is sent. |
@@ -369,15 +372,46 @@ Frankfurter publishes rates for only ~30 currencies. Today 105 countries can be 
 (including the eurozone and other countries that use USD, EUR, INR and so on). The rest are shown but
 cannot be selected, so GlobeTax never makes up a rate.
 
-**Why tax is only verified for the EU:** there is no free, official, worldwide tax-rate API.
-The European Commission's TEDB is the only free official machine-readable source GlobeTax found
-(checked December 2026). Other options and their limits:
+**How the destination tax is found** (in this order):
+
+1. **EU (27 countries):** live from the European Commission TEDB (above).
+2. **Stored official rules (15 countries + US):** `backend/app/data/tax_rules.json`. Each rule
+   holds the rate, the date it came into force, an official source link (government or tax
+   authority) and the date GlobeTax checked it. The app shows all of these.
+
+   | Country | Tax | Standard rate | Coverage |
+   |---|---|---|---|
+   | Australia | GST | 10% | complete |
+   | Canada | GST | 5% | partial: provinces add HST/PST |
+   | China | VAT | 13% | partial: 9%/6% for some goods/services |
+   | India | GST | 18% | partial: 0/5/18/40% slabs by product |
+   | Israel | VAT | 18% | complete |
+   | Japan | Consumption tax | 10% | complete |
+   | Mexico | IVA | 16% | partial: 8% border region |
+   | New Zealand | GST | 15% | complete |
+   | Norway | MVA | 25% | complete |
+   | Philippines | VAT | 12% | complete |
+   | Singapore | GST | 9% | complete |
+   | South Africa | VAT | 15% | complete |
+   | South Korea | VAT | 10% | complete |
+   | Switzerland | MWST | 8.1% | complete |
+   | United Kingdom | VAT | 20% | complete |
+   | United States | none (no national VAT/sales tax) | — | states/cities set sales tax; user can enter it |
+
+   Safeguards: a rule is **not used for dates before it came into force**; a rule not re-checked
+   for 180 days shows a "re-check" warning; "partial" rules show what they do not cover.
+   **To update a rule:** edit `tax_rules.json` (rate, `effective_from`, `source_url`,
+   `verified_on`), then run `python -m pytest`. Thailand is left out on purpose: its 7% is a
+   temporary decree-based reduction whose current status could not be confirmed.
+3. **Any other country:** tax is "not available", unless the user types a rate (shown as unverified).
+
+There is no free, official, worldwide tax-rate API (checked December 2026). Other options:
 
 | Option | Coverage | Limitation |
 |---|---|---|
 | Stripe Tax API | Many countries | Needs a Stripe account; only calculates tax where your business is registered |
 | Avalara AvaTax | Worldwide | Commercial account required |
-| National tax authorities (e.g. India CBIC GST rates) | One country each | Mostly published as web pages/PDFs, not APIs; to be added one by one in Phase 3–4 with source and date |
+| National tax authorities | One country each | Web pages/PDFs, not APIs; added one by one to `tax_rules.json` with source and date |
 
 **The tax model is deliberately simple** (shown as "Assumptions" in the app): destination country's
 standard rate, applied to the converted amount treated as a net price. Reduced rates, exemptions,

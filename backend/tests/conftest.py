@@ -26,7 +26,7 @@ MOCK_CURRENCIES = {
 MOCK_LATEST_USD = {"amount": 1.0, "base": "USD", "date": "2026-01-02",
                    "rates": {"EUR": 0.9, "GBP": 0.8, "INR": 83.12345, "JPY": 150.5}}
 MOCK_HISTORICAL_USD = {"amount": 1.0, "base": "USD", "date": "2024-01-12",
-                       "rates": {"EUR": 0.91}}
+                       "rates": {"EUR": 0.91, "INR": 82.5}}
 
 
 TEDB_HOST = "mock.tedb.test"

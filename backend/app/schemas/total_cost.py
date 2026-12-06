@@ -53,6 +53,18 @@ class TaxBlock(BaseModel):
     )
     retrieved_at: datetime | None = None
     source: SourceInfo | None = None
+    source_type: Literal["live_api", "official_rule", "user"] | None = Field(
+        default=None,
+        description="live_api = fetched now from an official API; official_rule = stored rule "
+        "checked by GlobeTax against an official publication; user = typed by the user",
+    )
+    effective_from: date | None = Field(default=None, description="Date the rate took effect, if known")
+    verified_on: date | None = Field(default=None, description="When GlobeTax last checked a stored rule")
+    stale: bool = Field(default=False, description="True if a stored rule is overdue for re-checking")
+    coverage: Literal["complete", "partial"] | None = Field(
+        default=None, description="partial = other taxes or product-dependent rates may also apply"
+    )
+    coverage_note: str | None = None
     reduced_rates: list[Decimal] = Field(default_factory=list)
     special_regimes: list[str] = Field(default_factory=list)
     source_comment: str | None = None
