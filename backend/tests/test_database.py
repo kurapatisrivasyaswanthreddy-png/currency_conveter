@@ -1,4 +1,4 @@
-﻿"""Phase 3 tests: database schema, seeding, rule history and the database endpoints.
+"""Phase 3 tests: database schema, seeding, rule history and the database endpoints.
 
 The database is a throw-away SQLite file (see conftest.py), seeded from the real seed
 files in app/data/. Exchange rates used by /api/countries/{code} are MOCK values.
@@ -171,7 +171,7 @@ def test_data_sources_endpoint(client):
 def test_database_status_endpoint(client):
     body = client.get("/api/database/status").json()
     assert body["backend"] == "sqlite"
-    assert body["schema_revision"] == "0001"
+    assert body["schema_revision"] == "0002"
     assert body["seed_version"] == seed_version()
     assert body["counts"]["countries"] == 246
     assert "app/data/tax_rules.json" in body["seed_files"]

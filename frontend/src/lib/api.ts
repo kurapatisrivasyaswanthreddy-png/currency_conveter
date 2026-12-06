@@ -189,6 +189,8 @@ export interface TaxRule {
   valid_until: string | null;
   coverage: "complete" | "partial";
   note: string;
+  /** Reduced / zero / higher rates stated by the same official source */
+  other_rates: { rate: string; label: string }[];
   status: "verified";
   in_force: boolean;
   stale: boolean;
@@ -236,6 +238,71 @@ export interface DatabaseStatus {
   seeded_at: string;
   seed_files: string[];
   counts: Record<string, number>;
+}
+
+// ---- Phase 4: VAT/GST calculator ----
+
+export interface VatRateOption {
+  rate: string;
+  kind: "standard" | "other";
+  label: string;
+}
+
+export interface VatRatesResponse {
+  country: CountryRef;
+  on_date: string;
+  /** verified: official rate; no_national_tax: the official source says there is none; unavailable: not verified yet */
+  status: "verified" | "no_national_tax" | "unavailable";
+  tax_name: string | null;
+  standard_rate: string | null;
+  options: VatRateOption[];
+  currencies: { code: string; name: string; minor_units: number | null }[];
+  default_currency: string | null;
+  source: SourceInfo | null;
+  source_type: "live_api" | "official_rule" | null;
+  rate_record_date: string | null;
+  retrieved_at: string | null;
+  effective_from: string | null;
+  valid_until: string | null;
+  verified_on: string | null;
+  stale: boolean;
+  coverage: "complete" | "partial" | null;
+  note: string | null;
+  special_regimes: string[];
+  reason: string | null;
+}
+
+export type VatMode = "add" | "remove";
+export type RateChoice = "standard" | "other" | "custom";
+
+export interface VatCalculateRequest {
+  country: string;
+  amount: string;
+  mode: VatMode;
+  rate_choice: RateChoice;
+  rate?: string;
+  currency?: string;
+  date?: string;
+}
+
+export interface VatCalculateResponse {
+  country: CountryRef;
+  mode: VatMode;
+  currency: string;
+  minor_units: number;
+  status: "verified" | "user_entered";
+  tax_name: string;
+  rate: string;
+  rate_label: string;
+  net: string;
+  tax: string;
+  gross: string;
+  tax_unrounded: string;
+  net_unrounded: string | null;
+  steps: { title: string; formula: string; calculation: string }[];
+  rates: VatRatesResponse;
+  assumptions: string[];
+  disclaimer: string;
 }
 
 /** An error with a user-readable message. `code` matches the backend error codes. */
@@ -361,6 +428,12 @@ export const api = {
     get<{ count: number; sources: DataSourceItem[] }>("/api/data-sources", {}, signal),
 
   databaseStatus: (signal?: AbortSignal) => get<DatabaseStatus>("/api/database/status", {}, signal),
+
+  vatRates: (country: string, date?: string, signal?: AbortSignal) =>
+    get<VatRatesResponse>(`/api/vat/rates/${encodeURIComponent(country)}`, { date }, signal),
+
+  vatCalculate: (req: VatCalculateRequest, signal?: AbortSignal) =>
+    post<VatCalculateResponse>("/api/vat/calculate", req, signal),
 };
 
 export function isCancelled(err: unknown): boolean {

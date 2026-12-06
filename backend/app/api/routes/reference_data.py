@@ -23,6 +23,7 @@ from app.schemas.reference_data import (
     DatabaseStatus,
     DataSourceOut,
     DataSourcesResponse,
+    OtherRateOut,
     SourceRef,
     TaxRuleOut,
     TaxRulesResponse,
@@ -62,6 +63,7 @@ def _rule_out(rule: tax_rules.TaxRule, names: dict[str, str], on: date, current_
         valid_until=rule.valid_until,
         coverage=rule.coverage,  # type: ignore[arg-type]
         note=rule.note,
+        other_rates=[OtherRateOut(rate=o.rate, label=o.label) for o in rule.other_rates],
         status="verified",
         in_force=rule.id == current_id and tax_rules._in_force(rule, on),
         stale=tax_rules.is_stale(rule, _today()),

@@ -104,6 +104,9 @@ def seed(session: Session) -> dict[str, int]:
                 valid_until=_d(r.get("valid_until")),
                 coverage=r.get("coverage", "partial"),
                 note=r.get("note", ""),
+                other_rates=json.dumps(
+                    [{"rate": format(Decimal(o["rate"]), "f"), "label": o["label"]} for o in r.get("other_rates", [])]
+                ),
                 status="verified",
                 source=source(r["source_name"], r["source_url"], "official_publication"),
                 verified_on=date.fromisoformat(r["verified_on"]),
@@ -150,8 +153,26 @@ def _check_tax_rules(rules: list[dict], country_codes: set[str]) -> None:
         elif r.get("kind") == "none":
             if r.get("rate") is not None:
                 problems.append(f"{code}: 'none' rule must not have a rate")
+            if r.get("other_rates"):
+                problems.append(f"{code}: 'none' rule must not have other_rates")
         else:
             problems.append(f"{code}: kind must be 'standard' or 'none'")
+        seen = set()
+        for o in r.get("other_rates", []):
+            try:
+                value = Decimal(str(o.get("rate")))
+            except Exception:
+                problems.append(f"{code}: other_rates entry {o!r} has no valid rate")
+                continue
+            if not (0 <= value < 100):
+                problems.append(f"{code}: other rate {value} must be between 0 and 100")
+            if r.get("rate") is not None and value == Decimal(r["rate"]):
+                problems.append(f"{code}: other rate {value} repeats the standard rate")
+            if value in seen:
+                problems.append(f"{code}: other rate {value} listed twice")
+            seen.add(value)
+            if not str(o.get("label", "")).strip():
+                problems.append(f"{code}: other rate {value} needs a label")
     if problems:
         raise ValueError("tax_rules.json has problems:\n  " + "\n  ".join(problems))
 

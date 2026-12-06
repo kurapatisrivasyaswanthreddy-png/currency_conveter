@@ -103,6 +103,8 @@ class TaxRule(Base):
     valid_until: Mapped[date | None] = mapped_column(Date)
     coverage: Mapped[str] = mapped_column(String(10))
     note: Mapped[str] = mapped_column(Text, default="")
+    # Other official rates as JSON text, rates as exact strings: [{"rate": "2.6", "label": "..."}]
+    other_rates: Mapped[str] = mapped_column(Text, default="[]")
     # Only rules checked against an official source are stored. (No estimates, no references.)
     status: Mapped[str] = mapped_column(String(20), default="verified")
     source_id: Mapped[int] = mapped_column(ForeignKey("data_sources.id"))

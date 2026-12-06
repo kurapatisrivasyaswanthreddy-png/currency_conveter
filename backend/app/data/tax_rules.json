@@ -6,7 +6,8 @@
    "rate": "Percent, as a string (exact decimal). null when there is no national VAT/GST.",
    "kind": "standard = the general/standard rate; none = no national VAT/GST exists",
    "effective_from": "Date the rate took effect, if confirmed from the source; otherwise null",
-   "coverage": "complete = the national rate is the whole consumption tax; partial = other taxes or product-dependent rates may also apply",
+   "other_rates": "Optional. Reduced, zero or higher rates stated by the same official source: [{rate, label}]. Which one applies depends on the product; the user chooses it in the Tax calculator.",
+   "coverage": "complete =the national rate is the whole consumption tax; partial = other taxes or product-dependent rates may also apply",
    "verified_on": "Date GlobeTax last checked the source"
   }
  },
@@ -30,6 +31,7 @@
   {
    "country": "CH", "tax_name": "VAT (MWST)", "kind": "standard", "rate": "8.1", "effective_from": "2024-01-01",
    "coverage": "complete",
+   "other_rates": [{"rate": "2.6", "label": "Reduced rate (e.g. food, medicines)"}, {"rate": "3.8", "label": "Special rate for accommodation"}],
    "note": "Normal rate. Reduced rate 2.6% (e.g. food, medicines) and special accommodation rate 3.8%.",
    "source_name": "Swiss Federal Tax Administration (ESTV)",
    "source_url": "https://www.estv.admin.ch/dam/estv/de/dokumente/estv/steuersystem/dossier-steuerinformationen/d/d-grundsaetze-der-mehrwertsteuer.pdf.download.pdf/d-grundsaetze-der-mehrwertsteuer.pdf",
@@ -38,6 +40,7 @@
   {
    "country": "CN", "tax_name": "VAT", "kind": "standard", "rate": "13", "effective_from": "2019-04-01",
    "coverage": "partial",
+   "other_rates": [{"rate": "9", "label": "Some goods and services"}, {"rate": "6", "label": "Some goods and services"}],
    "note": "13% applies to most goods. Some goods and services are taxed at 9% or 6%; small-scale taxpayers 3%.",
    "source_name": "State Taxation Administration of China",
    "source_url": "https://www.chinatax.gov.cn/eng/c101270/c101271/c5157953/content.html",
@@ -46,6 +49,7 @@
   {
    "country": "GB", "tax_name": "VAT", "kind": "standard", "rate": "20", "effective_from": "2011-01-04",
    "coverage": "complete",
+   "other_rates": [{"rate": "5", "label": "Reduced rate (some goods and services)"}, {"rate": "0", "label": "Zero rate (some goods and services)"}],
    "note": "Standard rate. Reduced rate 5% and zero rate apply to some goods and services.",
    "source_name": "GOV.UK (HM Revenue & Customs)",
    "source_url": "https://www.gov.uk/how-vat-works/how-much-vat-you-must-charge",
@@ -62,6 +66,7 @@
   {
    "country": "IN", "tax_name": "GST", "kind": "standard", "rate": "18", "effective_from": "2025-09-22",
    "coverage": "partial",
+   "other_rates": [{"rate": "0", "label": "Depending on the product (HSN/SAC code)"}, {"rate": "5", "label": "Depending on the product (HSN/SAC code)"}, {"rate": "40", "label": "Depending on the product (HSN/SAC code)"}],
    "note": "18% is the standard GST slab. Depending on the product (HSN/SAC code) the rate can be 0%, 5%, 18% or 40%. Imports pay IGST at the same rate plus customs duty.",
    "source_name": "GST Council / Press Information Bureau, Government of India (56th GST Council)",
    "source_url": "https://gstcouncil.gov.in/sites/default/files/2025-09/press_release_press_information_bureau_0.pdf",
@@ -70,6 +75,7 @@
   {
    "country": "JP", "tax_name": "Consumption tax", "kind": "standard", "rate": "10", "effective_from": "2019-10-01",
    "coverage": "complete",
+   "other_rates": [{"rate": "8", "label": "Reduced rate: food and drink (excluding alcohol and dining out), some newspapers"}],
    "note": "Standard rate 10% (national 7.8% + local 2.2%). Reduced rate 8% for food and drink (excluding alcohol and dining out) and some newspapers.",
    "source_name": "National Tax Agency Japan",
    "source_url": "https://www.nta.go.jp/english/taxes/consumption_tax/01.htm",
@@ -86,6 +92,7 @@
   {
    "country": "MX", "tax_name": "IVA", "kind": "standard", "rate": "16", "effective_from": null,
    "coverage": "partial",
+   "other_rates": [{"rate": "0", "label": "Zero rate (mainly food and medicines)"}],
    "note": "General rate 16% (since 2010). 0% applies mainly to food and medicines; some activities are exempt; border-region incentives may apply.",
    "source_name": "Servicio de Administración Tributaria (SAT)",
    "source_url": "http://omawww.sat.gob.mx/informacion_fiscal/obligaciones_fiscales/personas_morales/no_lucrativas/Paginas/concepto_iva.aspx",
@@ -94,6 +101,7 @@
   {
    "country": "NO", "tax_name": "VAT (MVA)", "kind": "standard", "rate": "25", "effective_from": "2005-01-01",
    "coverage": "complete",
+   "other_rates": [{"rate": "15", "label": "Reduced rate (food)"}, {"rate": "12", "label": "Reduced rate"}, {"rate": "11.11", "label": "Reduced rate (raw fish)"}],
    "note": "General rate. Reduced rates 15% (food), 12% and 11.11% (raw fish) also exist.",
    "source_name": "Norwegian Tax Administration (Skatteetaten)",
    "source_url": "https://www.skatteetaten.no/en/rettskilder/type/handboker/merverdiavgiftshandboken/gjeldende/M-5/M-5-1/M-5-1.3/",
@@ -110,6 +118,7 @@
   {
    "country": "PH", "tax_name": "VAT", "kind": "standard", "rate": "12", "effective_from": "2006-02-01",
    "coverage": "complete",
+   "other_rates": [{"rate": "0", "label": "Zero rate (some transactions)"}],
    "note": "12% of gross sales or receipts; some transactions are zero-rated or exempt.",
    "source_name": "Bureau of Internal Revenue (BIR), Philippines",
    "source_url": "https://bir-cdn.bir.gov.ph/BIR/pdf/33868rr%204-2007.pdf",
@@ -134,6 +143,7 @@
   {
    "country": "ZA", "tax_name": "VAT", "kind": "standard", "rate": "15", "effective_from": "2018-04-01",
    "coverage": "complete",
+   "other_rates": [{"rate": "0", "label": "Zero rate (some supplies)"}],
    "note": "Standard rate 15%. Proposed increases for 2025/2026 were reversed. Some supplies are zero-rated or exempt.",
    "source_name": "South African Revenue Service (SARS)",
    "source_url": "https://www.sars.gov.za/types-of-tax/value-added-tax/",
@@ -142,6 +152,7 @@
   {
    "country": "TR", "tax_name": "VAT (KDV)", "kind": "standard", "rate": "20", "effective_from": "2023-07-10",
    "coverage": "partial",
+   "other_rates": [{"rate": "10", "label": "Reduced rate (listed goods and services)"}, {"rate": "1", "label": "Reduced rate (listed goods and services)"}],
    "note": "General rate raised from 18% to 20% by Presidential Decision No. 7346. Reduced rates of 10% and 1% apply to listed goods and services.",
    "source_name": "Official Gazette of Türkiye (Resmî Gazete), 7 July 2023, Presidential Decision No. 7346",
    "source_url": "https://www.resmigazete.gov.tr/eskiler/2023/07/20230707.htm",
@@ -158,6 +169,7 @@
   {
    "country": "IS", "tax_name": "VAT (VSK)", "kind": "standard", "rate": "24", "effective_from": null,
    "coverage": "complete",
+   "other_rates": [{"rate": "11", "label": "Reduced rate (e.g. food, accommodation, books)"}],
    "note": "Standard rate. Reduced rate 11% (e.g. food, accommodation, books).",
    "source_name": "Iceland Revenue and Customs (Skatturinn)",
    "source_url": "https://www.skatturinn.is/english/companies/value-added-tax/",
@@ -174,6 +186,7 @@
   {
    "country": "JE", "tax_name": "GST", "kind": "standard", "rate": "5", "effective_from": null,
    "coverage": "complete",
+   "other_rates": [{"rate": "0", "label": "Zero rate (some supplies)"}],
    "note": "5% on most goods and services, including imports. Some supplies are zero-rated or exempt.",
    "source_name": "Government of Jersey (gov.je): GST",
    "source_url": "https://www.gov.je/TaxesMoney/GST/GSTCustomers/Pages/index.aspx",
@@ -182,6 +195,7 @@
   {
    "country": "IM", "tax_name": "VAT", "kind": "standard", "rate": "20", "effective_from": "2011-01-04",
    "coverage": "complete",
+   "other_rates": [{"rate": "5", "label": "Reduced rate (UK rules)"}],
    "note": "The Isle of Man is treated as part of the UK for VAT, so UK VAT rates apply (standard 20%, reduced 5%).",
    "source_name": "HM Revenue & Customs: VAT Isle of Man manual (VIOM01000)",
    "source_url": "https://www.gov.uk/hmrc-internal-manuals/vat-isle-of-man-manual/viom01000",
@@ -198,6 +212,7 @@
   {
    "country": "MC", "tax_name": "VAT (TVA)", "kind": "standard", "rate": "20", "effective_from": null,
    "coverage": "complete",
+   "other_rates": [{"rate": "10", "label": "Reduced rate (French rules)"}, {"rate": "5.5", "label": "Reduced rate (French rules)"}],
    "note": "Monaco levies VAT on the same basis and at the same rates as France: usual rate 20%, reduced 10% and 5.5%.",
    "source_name": "Government of Monaco (MonEntreprise): Value Added Tax",
    "source_url": "https://monentreprise.gouv.mc/en/themes/accounting-obligations-and-tax/tax/vat/vat",
@@ -206,6 +221,7 @@
   {
    "country": "LI", "tax_name": "VAT (MWST)", "kind": "standard", "rate": "8.1", "effective_from": "2024-01-01",
    "coverage": "complete",
+   "other_rates": [{"rate": "2.6", "label": "Reduced rate"}, {"rate": "3.8", "label": "Special rate for accommodation"}],
    "note": "Liechtenstein applies Swiss VAT law by treaty. Normal rate 8.1%, reduced 2.6%, accommodation 3.8%.",
    "source_name": "Government of Liechtenstein: report on amending VAT rates (BuA 19/2023)",
    "source_url": "https://www.llv.li/files/srk/bua_019_2023_bua_abanderung-der-mehrwertsteuer.pdf",
@@ -214,6 +230,7 @@
   {
    "country": "AD", "tax_name": "IGI", "kind": "standard", "rate": "4.5", "effective_from": null,
    "coverage": "partial",
+   "other_rates": [{"rate": "0", "label": "Basic necessities"}, {"rate": "1", "label": "Basic necessities"}, {"rate": "2.5", "label": "Some operations"}, {"rate": "9.5", "label": "Banking and financial services"}],
    "note": "General indirect tax (IGI) general rate 4.5%. Other rates: 0% and 1% (basic necessities), 2.5% (some operations), 9.5% (banking and financial services).",
    "source_name": "Consell General d'Andorra: Llei 11/2012 de l'impost general indirecte",
    "source_url": "https://www.consellgeneral.ad/fitxers/documents/lleis-2012/llei-11-2012.pdf",
@@ -222,6 +239,7 @@
   {
    "country": "GP", "tax_name": "VAT (TVA)", "kind": "standard", "rate": "8.5", "effective_from": null,
    "coverage": "complete",
+   "other_rates": [{"rate": "2.1", "label": "Reduced rate"}],
    "note": "French overseas department: normal rate 8.5%, reduced 2.1% (not the 20% of mainland France).",
    "source_name": "impots.gouv.fr: VAT rates in the overseas departments",
    "source_url": "https://www.impots.gouv.fr/professionnel/questions/quels-sont-les-differents-taux-de-tva-applicables-dans-les-dom",
@@ -230,6 +248,7 @@
   {
    "country": "MQ", "tax_name": "VAT (TVA)", "kind": "standard", "rate": "8.5", "effective_from": null,
    "coverage": "complete",
+   "other_rates": [{"rate": "2.1", "label": "Reduced rate"}],
    "note": "French overseas department: normal rate 8.5%, reduced 2.1% (not the 20% of mainland France).",
    "source_name": "impots.gouv.fr: VAT rates in the overseas departments",
    "source_url": "https://www.impots.gouv.fr/professionnel/questions/quels-sont-les-differents-taux-de-tva-applicables-dans-les-dom",
@@ -238,6 +257,7 @@
   {
    "country": "RE", "tax_name": "VAT (TVA)", "kind": "standard", "rate": "8.5", "effective_from": null,
    "coverage": "complete",
+   "other_rates": [{"rate": "2.1", "label": "Reduced rate"}],
    "note": "French overseas department: normal rate 8.5%, reduced 2.1% (not the 20% of mainland France).",
    "source_name": "impots.gouv.fr: VAT rates in the overseas departments",
    "source_url": "https://www.impots.gouv.fr/professionnel/questions/quels-sont-les-differents-taux-de-tva-applicables-dans-les-dom",
@@ -270,6 +290,7 @@
   {
    "country": "PA", "tax_name": "ITBMS", "kind": "standard", "rate": "7", "effective_from": "2010-07-01",
    "coverage": "partial",
+   "other_rates": [{"rate": "10", "label": "Alcoholic drinks and hotel services"}, {"rate": "15", "label": "Tobacco"}],
    "note": "General rate 7% (Law 8 of 2010, art. 76). Higher rates: 10% alcoholic drinks and hotel services, 15% tobacco.",
    "source_name": "Panama Dirección General de Ingresos (DGI): ITBMS",
    "source_url": "https://dgi.mef.gob.pa/itbms/Generalidades.php",
@@ -278,6 +299,7 @@
   {
    "country": "NA", "tax_name": "VAT", "kind": "standard", "rate": "15", "effective_from": null,
    "coverage": "complete",
+   "other_rates": [{"rate": "0", "label": "Zero rate (a limited range of goods and services)"}],
    "note": "Standard rate 15%; a limited range of goods and services is zero-rated or exempt.",
    "source_name": "Namibia Ministry of Finance: Tax Policy Unit",
    "source_url": "https://mof.gov.na/tax-policy-unit",
@@ -294,6 +316,7 @@
   {
    "country": "AE", "tax_name": "VAT", "kind": "standard", "rate": "5", "effective_from": "2018-01-01",
    "coverage": "complete",
+   "other_rates": [{"rate": "0", "label": "Zero rate (e.g. exports outside the GCC, international transport)"}],
    "note": "Standard rate 5% since 1 January 2018. Some supplies are zero-rated (e.g. exports outside the GCC, international transport) and some are exempt (e.g. residential property).",
    "source_name": "UAE Ministry of Finance: Value Added Tax",
    "source_url": "https://mof.gov.ae/en/public-finance/tax/value-added-tax-vat/",
@@ -302,6 +325,7 @@
   {
    "country": "OM", "tax_name": "VAT", "kind": "standard", "rate": "5", "effective_from": null,
    "coverage": "complete",
+   "other_rates": [{"rate": "0", "label": "Zero rate (exports, listed essential food items, international transport)"}],
    "note": "Basic rate 5% on most goods and services. Zero rate for exports, listed essential food items and international transport; financial services and residential rent are exempt.",
    "source_name": "Oman Tax Authority: tax rates",
    "source_url": "https://tms.taxoman.gov.om/portal/tax-rate",
@@ -326,6 +350,7 @@
   {
    "country": "CO", "tax_name": "IVA", "kind": "standard", "rate": "19", "effective_from": null,
    "coverage": "partial",
+   "other_rates": [{"rate": "5", "label": "Goods listed in the tax statute (e.g. art. 468-1)"}],
    "note": "General rate 19%. Some goods listed in the tax statute (e.g. art. 468-1) are taxed at 5% instead.",
    "source_name": "DIAN (Colombia): Concepto 8857 de 2025",
    "source_url": "https://normograma.dian.gov.co/dian/compilacion/docs/oficio_dian_8857_2025.htm",
@@ -334,9 +359,36 @@
   {
    "country": "MA", "tax_name": "TVA", "kind": "standard", "rate": "20", "effective_from": null,
    "coverage": "partial",
+   "other_rates": [{"rate": "7", "label": "Reduced rate (specific goods and services)"}, {"rate": "10", "label": "Reduced rate (specific goods and services)"}, {"rate": "14", "label": "Reduced rate (specific goods and services)"}],
    "note": "Normal rate 20%. Reduced rates of 7%, 10% and 14% apply to specific goods and services.",
    "source_name": "Direction Générale des Impôts (DGI), Morocco: TVA",
    "source_url": "https://portail.tax.gov.ma/wps/portal/DGI/Vos-impots-procedures/Taxe-sur-la-valeur-ajoutee/",
+   "verified_on": "2026-12-06"
+  },
+  {
+   "country": "PE", "tax_name": "IGV + IPM", "kind": "standard", "rate": "18", "effective_from": null,
+   "coverage": "complete",
+   "note": "Applicable rate 18% on operations subject to IGV. Under Law No. 32387 it is split into IGV and the Municipal Promotion Tax (IPM): 15.5% + 2.5% in 2026, 15% + 3% in 2027, 14.5% + 3.5% in 2028, 14% + 4% in 2029; the total stays 18%.",
+   "source_name": "SUNAT (Peru): IGV concept, rate and taxed operations",
+   "source_url": "https://orientacion.sunat.gob.pe/node/1737",
+   "verified_on": "2026-12-06"
+  },
+  {
+   "country": "TZ", "tax_name": "VAT", "kind": "standard", "rate": "18", "effective_from": null,
+   "coverage": "partial",
+   "other_rates": [{"rate": "0", "label": "Exports of goods and services"}],
+   "note": "Standard rate 18% for supplies in Mainland Tanzania; exports of goods and services are charged at 0%. The TRA rule covers Mainland Tanzania only, not Zanzibar.",
+   "source_name": "Tanzania Revenue Authority (TRA): Value Added Tax",
+   "source_url": "https://tra.go.tz/page/value-added-tax-vat",
+   "verified_on": "2026-12-06"
+  },
+  {
+   "country": "UY", "tax_name": "IVA", "kind": "standard", "rate": "22", "effective_from": null,
+   "coverage": "partial",
+   "other_rates": [{"rate": "10", "label": "Minimum rate (art. 36, Title 10)"}],
+   "note": "Basic rate 22% on goods and services unless exempt (art. 38) or taxed at the minimum rate of 10% (art. 36), Title 10, Texto Ordenado 2023.",
+   "source_name": "Dirección General Impositiva (DGI), Uruguay",
+   "source_url": "https://www.gub.uy/direccion-general-impositiva/comunicacion/publicaciones/son-bienes-servicios-gravados-tasa-basica-del-22",
    "verified_on": "2026-12-06"
   }
  ]

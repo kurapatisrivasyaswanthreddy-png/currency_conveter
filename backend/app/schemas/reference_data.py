@@ -15,6 +15,11 @@ class SourceRef(BaseModel):
     url: str
 
 
+class OtherRateOut(BaseModel):
+    rate: Decimal = Field(description="Exact rate in percent")
+    label: str = Field(description="What the rate applies to, as described by the source")
+
+
 class TaxRuleOut(BaseModel):
     id: int | None
     country: CountryRef
@@ -25,6 +30,9 @@ class TaxRuleOut(BaseModel):
     valid_until: date | None = Field(description="Last day of a temporary rate (null = open-ended)")
     coverage: Literal["complete", "partial"]
     note: str
+    other_rates: list["OtherRateOut"] = Field(
+        default_factory=list, description="Reduced / zero / higher rates stated by the same source"
+    )
     status: Literal["verified"] = Field(description="Every stored rule was checked against an official source")
     in_force: bool = Field(description="True if the rule applies on the requested date")
     stale: bool = Field(description="True if not re-checked within the review period")

@@ -44,6 +44,42 @@ def calculate_vat(taxable_amount: Decimal, rate_percent: Decimal, currency: str)
     )
 
 
+@dataclass(frozen=True)
+class ExtractResult:
+    """Tax taken out of a gross (tax-inclusive) price."""
+
+    gross: Decimal
+    rate: Decimal
+    tax_unrounded: Decimal  # G × v / (100 + v), exact
+    tax_amount: Decimal  # rounded to the currency's minor units
+    net: Decimal  # G − T, so net + tax always equals the gross price exactly
+    net_unrounded: Decimal  # G × 100 / (100 + v), exact (for information)
+
+
+def extract_vat(gross: Decimal, rate_percent: Decimal, currency: str) -> ExtractResult:
+    """Split a tax-inclusive price into net + tax.
+
+        T = G × v / (100 + v)   (rounded to the currency's minor units)
+        N = G − T
+    """
+    if rate_percent < 0 or rate_percent > 100:
+        raise ValueError("Tax rate must be between 0 and 100 percent")
+    with localcontext() as ctx:
+        ctx.prec = CALC_PRECISION
+        divisor = Decimal(100) + rate_percent
+        tax_unrounded = gross * rate_percent / divisor
+        net_unrounded = gross * Decimal(100) / divisor
+    tax = round_to_currency(tax_unrounded, currency)
+    return ExtractResult(
+        gross=gross,
+        rate=rate_percent,
+        tax_unrounded=tax_unrounded,
+        tax_amount=tax,
+        net=gross - tax,
+        net_unrounded=net_unrounded,
+    )
+
+
 def explain_tax(r: VatResult) -> str:
     return f"{_plain(r.taxable_amount)} × {_plain(r.rate)} / 100 = {_plain(r.tax_unrounded)}"
 

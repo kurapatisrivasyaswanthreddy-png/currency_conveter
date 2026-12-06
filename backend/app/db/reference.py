@@ -69,7 +69,10 @@ def current() -> ReferenceData:
 
 
 def _load(session: Session, url: str) -> ReferenceData:
-    from app.services.tax_rules import TaxRule
+    import json
+    from decimal import Decimal
+
+    from app.services.tax_rules import OtherRate, TaxRule
 
     state = {s.key: s.value for s in session.scalars(select(SeedState))}
     countries_rows = session.scalars(
@@ -123,6 +126,9 @@ def _load(session: Session, url: str) -> ReferenceData:
                 source_name=r.source.name,
                 source_url=r.source.url,
                 verified_on=r.verified_on,
+                other_rates=tuple(
+                    OtherRate(rate=Decimal(o["rate"]), label=o["label"]) for o in json.loads(r.other_rates or "[]")
+                ),
             )
         )
     ordered = {

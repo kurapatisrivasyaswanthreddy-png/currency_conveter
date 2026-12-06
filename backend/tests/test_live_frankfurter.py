@@ -85,7 +85,7 @@ def test_live_market_rate_without_estimated_tax(live_client):
 
 def test_live_database_endpoints(live_client):
     status = live_client.get("/api/database/status").json()
-    assert status["schema_revision"] == "0001"
+    assert status["schema_revision"] == "0002"
     assert status["counts"]["countries"] == 246
     rules = live_client.get("/api/tax-rules", params={"country": "IN"}).json()
     assert rules["rules"][0]["rate"] == "18"
@@ -107,3 +107,15 @@ def test_live_historical_rates(live_client):
     assert len(body["points"]) == 13  # Dec 2024 (snapped start) + 12 month-ends
     for s in body["stats"]:
         assert Decimal(s["low"]) <= Decimal(s["average"]) <= Decimal(s["high"])
+
+def test_live_vat_calculator_eu(live_client):
+    # Phase 4: real TEDB rates for Germany, then take the standard-rate VAT out of 119 EUR.
+    rates = live_client.get("/api/vat/rates/DE").json()
+    assert rates["status"] == "verified" and rates["source_type"] == "live_api"
+    std = rates["standard_rate"]
+    body = live_client.post("/api/vat/calculate", json={"country": "DE", "amount": "119", "mode": "remove"}).json()
+    assert body["rate"] == std
+    assert body["status"] == "verified"
+    from decimal import Decimal
+
+    assert Decimal(body["net"]) + Decimal(body["tax"]) == Decimal("119")

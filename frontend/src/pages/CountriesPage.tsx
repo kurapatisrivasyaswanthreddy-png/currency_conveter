@@ -323,6 +323,12 @@ function CountryDetail({ code, onClose }: { code: string; onClose: () => void })
                   {r.stale && <span className="text-amber-700"> · due for re-check</span>}
                 </p>
                 {r.note && <p className="mt-1 text-xs text-slate-600">{r.note}</p>}
+                {r.other_rates.length > 0 && (
+                  <p className="mt-1 text-xs text-slate-700">
+                    Other official rates:{" "}
+                    {r.other_rates.map((o) => `${o.rate}% (${o.label})`).join(", ")}
+                  </p>
+                )}
                 <a
                   href={r.source.url}
                   target="_blank"

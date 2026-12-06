@@ -15,45 +15,45 @@ Phase 3 (country & tax-rule database).**
 
 | Feature | Status |
 |---|---|
-| FastAPI backend with Frankfurter API integration | âœ… |
-| Simple flow: enter amount â†’ pick **From country** and **To country** â†’ press **Convert** | âœ… |
-| **Converted amount + tax = total**, with every step explained | âœ… |
-| Verified VAT for the 27 EU countries, **live from the European Commission (TEDB)** | âœ… |
-| Destination tax for 36 more countries (UK, India, Japan, Canada, Australia, TÃ¼rkiye, Thailand, â€¦) from **official government sources**, with source link, in-force date and check date | âœ… |
-| "tax âœ“" / "no VAT" badges in the country picker; result shows the country name with the tax and total | âœ… |
-| All 246 countries convertible: ECB rates first, market-rate fallback (labelled) for other currencies | âœ… |
-| Only exact rates from official sources; no estimated or third-party (PwC) tax rates (removed in Phase 3) | âœ… |
-| Every amount shown rounded **and** as its exact unrounded value | âœ… |
-| No exchange rate at all: destination tax still applied to the original amount | âœ… |
-| Other countries: tax marked "unavailable", or a rate the user types (labelled unverified) | âœ… |
-| 246 countries with flags; currency per country from ISO 4217 (SIX Group) | âœ… |
-| Countries whose currency has no rate source are shown as "no rate" (never guessed) | âœ… |
-| Currency conversion using `Decimal` arithmetic | âœ… |
-| Swap countries | âœ… |
-| Exchange rate + inverse rate display | âœ… |
-| Rate date, retrieval timestamp, source | âœ… |
-| Optional historical date (weekend/holiday fallback is explained) | âœ… |
-| Step-by-step calculation explanation (`C = A Ã— R`, rounding) | âœ… |
-| Latest rates for popular currencies | âœ… |
-| Error handling (invalid input, provider timeout/offline, backend offline) | âœ… |
-| Responsive navy/white UI with blue and teal accents | âœ… |
-| 59 automated backend tests + 5 live API tests (Phase 1) | âœ… |
+| FastAPI backend with Frankfurter API integration | ✅ |
+| Simple flow: enter amount → pick **From country** and **To country** → press **Convert** | ✅ |
+| **Converted amount + tax = total**, with every step explained | ✅ |
+| Verified VAT for the 27 EU countries, **live from the European Commission (TEDB)** | ✅ |
+| Destination tax for 39 more countries (UK, India, Japan, Canada, Australia, Türkiye, Thailand, …) from **official government sources**, with source link, in-force date and check date | ✅ |
+| "tax ✓" / "no VAT" badges in the country picker; result shows the country name with the tax and total | ✅ |
+| All 246 countries convertible: ECB rates first, market-rate fallback (labelled) for other currencies | ✅ |
+| Only exact rates from official sources; no estimated or third-party (PwC) tax rates (removed in Phase 3) | ✅ |
+| Every amount shown rounded **and** as its exact unrounded value | ✅ |
+| No exchange rate at all: destination tax still applied to the original amount | ✅ |
+| Other countries: tax marked "unavailable", or a rate the user types (labelled unverified) | ✅ |
+| 246 countries with flags; currency per country from ISO 4217 (SIX Group) | ✅ |
+| Countries whose currency has no rate source are shown as "no rate" (never guessed) | ✅ |
+| Currency conversion using `Decimal` arithmetic | ✅ |
+| Swap countries | ✅ |
+| Exchange rate + inverse rate display | ✅ |
+| Rate date, retrieval timestamp, source | ✅ |
+| Optional historical date (weekend/holiday fallback is explained) | ✅ |
+| Step-by-step calculation explanation (`C = A × R`, rounding) | ✅ |
+| Latest rates for popular currencies | ✅ |
+| Error handling (invalid input, provider timeout/offline, backend offline) | ✅ |
+| Responsive navy/white UI with blue and teal accents | ✅ |
+| 59 automated backend tests + 5 live API tests (Phase 1) | ✅ |
 
 ## Phase 2 status: Currency analytics (page **Analytics**, `/analytics`)
 
 | Feature | Status |
 |---|---|
-| `GET /api/historical-rates`: real ECB time series from Frankfurter (no invented or interpolated values) | âœ… |
-| Historical exchange-rate line chart (Recharts), crosshair tooltip with the exact published values | âœ… |
-| Compare up to 5 currencies against any ECB base currency; each currency keeps its own colour | âœ… |
-| **% change** view (all currencies on one axis, 0% = first date) and **Rate** view (one currency) | âœ… |
-| Daily and monthly (month-end) trends | âœ… |
-| Range presets 1M / 3M / 6M / 1Y / 5Y / 10Y and a custom date range (back to 4 Jan 1999) | âœ… |
-| Per currency: latest rate, change and % change, high / low with dates, average | âœ… |
-| Historical data table (newest first) + **CSV download** of the exact values | âœ… |
-| Source, retrieval time, definitions of every figure, and notes (e.g. weekend start date moved) | âœ… |
-| Loading state that keeps the old chart visible, readable error messages with Retry, phone layout | âœ… |
-| 91 automated backend tests + 8 live API tests (in total) | âœ… |
+| `GET /api/historical-rates`: real ECB time series from Frankfurter (no invented or interpolated values) | ✅ |
+| Historical exchange-rate line chart (Recharts), crosshair tooltip with the exact published values | ✅ |
+| Compare up to 5 currencies against any ECB base currency; each currency keeps its own colour | ✅ |
+| **% change** view (all currencies on one axis, 0% = first date) and **Rate** view (one currency) | ✅ |
+| Daily and monthly (month-end) trends | ✅ |
+| Range presets 1M / 3M / 6M / 1Y / 5Y / 10Y and a custom date range (back to 4 Jan 1999) | ✅ |
+| Per currency: latest rate, change and % change, high / low with dates, average | ✅ |
+| Historical data table (newest first) + **CSV download** of the exact values | ✅ |
+| Source, retrieval time, definitions of every figure, and notes (e.g. weekend start date moved) | ✅ |
+| Loading state that keeps the old chart visible, readable error messages with Retry, phone layout | ✅ |
+| 91 automated backend tests + 8 live API tests (in total) | ✅ |
 
 Analytics covers only currencies with official ECB rates (about 30). Market-rate currencies
 (e.g. NGN, KES) are refused with a clear message instead of a made-up history.
@@ -62,15 +62,32 @@ Analytics covers only currencies with official ECB rates (about 30). Market-rate
 
 | Feature | Status |
 |---|---|
-| SQLAlchemy models + Alembic migrations: `countries`, `currencies`, `country_currencies`, `tax_rules`, `data_sources`, `seed_state` | âœ… |
-| SQLite file by default (nothing to install); PostgreSQL by setting `DATABASE_URL` | âœ… |
-| Tables created/upgraded automatically at startup; seed files re-loaded automatically when they change | âœ… |
-| Tax rates stored as exact decimal text (`"8.1"`), never as floating point | âœ… |
-| Database checks: valid kind/status/coverage, a rate only for "standard" rules, real country codes | âœ… |
-| Rate history: several rules per country; the rule in force on the calculation date is used | âœ… |
-| `GET /api/countries/{code}`, `GET /api/tax-rules`, `GET /api/data-sources`, `GET /api/database/status` | âœ… |
-| Countries page: search, filters (verified / no VAT / no verified rate yet), country detail with rule history and source links, database status | âœ… |
-| 107 automated backend tests + 9 live API tests (in total) | âœ… |
+| SQLAlchemy models + Alembic migrations: `countries`, `currencies`, `country_currencies`, `tax_rules`, `data_sources`, `seed_state` | ✅ |
+| SQLite file by default (nothing to install); PostgreSQL by setting `DATABASE_URL` | ✅ |
+| Tables created/upgraded automatically at startup; seed files re-loaded automatically when they change | ✅ |
+| Tax rates stored as exact decimal text (`"8.1"`), never as floating point | ✅ |
+| Database checks: valid kind/status/coverage, a rate only for "standard" rules, real country codes | ✅ |
+| Rate history: several rules per country; the rule in force on the calculation date is used | ✅ |
+| `GET /api/countries/{code}`, `GET /api/tax-rules`, `GET /api/data-sources`, `GET /api/database/status` | ✅ |
+| Countries page: search, filters (verified / no VAT / no verified rate yet), country detail with rule history and source links, database status | ✅ |
+| 107 automated backend tests + 9 live API tests (in total) | ✅ |
+
+## Phase 4 status: VAT/GST calculator (page **Tax**, `/tax`)
+
+| Feature | Status |
+|---|---|
+| **Add tax** to a price without tax (`T = N × v / 100`, `G = N + T`) | ✅ |
+| **Remove tax** from a price that includes it (`T = G × v / (100 + v)`, `N = G − T`) | ✅ |
+| Rates only from official sources: 27 EU countries live (TEDB), 39 others from the `tax_rules` database | ✅ |
+| **Other official rates** (reduced / zero / higher) per country, only where the official source states them; you pick the one for your product | ✅ |
+| Your own rate for countries without a verified rate (or to override), always labelled "not verified" | ✅ |
+| Calculation in the country's own currency (choice where a country has several), rounded to its ISO 4217 decimals; N + T = G exactly; exact unrounded values shown | ✅ |
+| Step-by-step explanation, source link, in-force date, check date, partial-coverage and re-check warnings | ✅ |
+| Optional past date (uses the rate in force on that date; future dates refused) | ✅ |
+| `GET /api/vat/rates/{country}`, `POST /api/vat/calculate` | ✅ |
+| Migration `0002`: `other_rates` column on `tax_rules` (exact decimal strings), checked when seeding | ✅ |
+| Other official rates also shown on the Countries page rule history | ✅ |
+| 122 automated backend tests + 10 live API tests (in total) | ✅ |
 
 ---
 
@@ -78,74 +95,78 @@ Analytics covers only currencies with official ECB rates (about 30). Market-rate
 
 ```
 globetax/
-â”œâ”€â”€ README.md                     â† this file
-â”œâ”€â”€ .gitignore
-â”œâ”€â”€ start-dev.ps1                 â† Windows: install (first time) + start both servers
-â”œâ”€â”€ start-dev.sh                  â† Ubuntu: install (first time) + start both servers
-â”œâ”€â”€ backend/                      â† Python / FastAPI API server
-â”‚   â”œâ”€â”€ requirements.txt          â† runtime libraries (pinned versions)
-â”‚   â”œâ”€â”€ requirements-dev.txt      â† + test libraries
-â”‚   â”œâ”€â”€ .env.example              â† optional settings (copy to .env)
-â”‚   â”œâ”€â”€ pytest.ini                â† test configuration
-â”‚   â”œâ”€â”€ alembic.ini               â† database migration settings (Phase 3)
-â”‚   â”œâ”€â”€ migrations/versions/      â† database migrations (0001 = initial schema)
-â”‚   â”œâ”€â”€ globetax.db               â† local SQLite database (created automatically, not in Git)
-â”‚   â”œâ”€â”€ app/
-â”‚   â”‚   â”œâ”€â”€ main.py               â† creates the FastAPI app, CORS, request logging, routers
-â”‚   â”‚   â”œâ”€â”€ core/
-â”‚   â”‚   â”‚   â”œâ”€â”€ config.py         â† settings read from environment variables / .env
-â”‚   â”‚   â”‚   â”œâ”€â”€ errors.py         â† error classes + uniform JSON error responses
-â”‚   â”‚   â”‚   â””â”€â”€ logging.py        â† log format
-â”‚   â”‚   â”œâ”€â”€ db/                   â† Phase 3: models.py (tables), session.py, seed.py, reference.py (in-memory snapshot)
-â”‚   â”‚   â”œâ”€â”€ data/                 â† seed files loaded into the database
-â”‚   â”‚   â”‚   â”œâ”€â”€ country_currencies.json â† country â†’ currency snapshot (ISO 4217 + ISO 3166), with sources
-â”‚   â”‚   â”‚   â””â”€â”€ tax_rules.json    â† non-EU national tax rates, each with official source + check date
-â”‚   â”‚   â”œâ”€â”€ services/
-â”‚   â”‚   â”‚   â”œâ”€â”€ frankfurter.py    â† HTTP client for Frankfurter: timeouts, Decimal parsing, caching, time series
-â”‚   â”‚   â”‚   â”œâ”€â”€ analytics.py      â† Phase 2 maths: month-end values, % change, high/low/average (Decimal)
-â”‚   â”‚   â”‚   â”œâ”€â”€ market_rates.py   â† market-rate fallback (currency-api) for non-ECB currencies
-â”‚   â”‚   â”‚   â”œâ”€â”€ eu_vat.py         â† client for the European Commission TEDB VAT service (SOAP/XML)
-â”‚   â”‚   â”‚   â”œâ”€â”€ tax_rules.py      â† loads tax_rules.json; in-force date and "needs re-check" logic
-â”‚   â”‚   â”‚   â”œâ”€â”€ conversion.py     â† shared conversion logic (used by /convert and /total-cost)
-â”‚   â”‚   â”‚   â”œâ”€â”€ countries.py      â† loads the country snapshot, picks the convertible currency
-â”‚   â”‚   â”‚   â””â”€â”€ money.py          â† pure Decimal maths: C = A Ã— R, ISO 4217 rounding
-â”‚   â”‚   â”œâ”€â”€ tax_engine/
-â”‚   â”‚   â”‚   â””â”€â”€ vat.py            â† T = B Ã— v / 100, Total = B + T (Decimal, rounded per currency)
-â”‚   â”‚   â”œâ”€â”€ schemas/currency.py   â† exact JSON response shapes (Pydantic models)
-â”‚   â”‚   â””â”€â”€ api/
-â”‚   â”‚       â”œâ”€â”€ deps.py           â† shared helpers (currency-code validation)
-â”‚   â”‚       â””â”€â”€ routes/
-â”‚   â”‚           â”œâ”€â”€ health.py     â† GET /api/health
-â”‚   â”‚           â”œâ”€â”€ total_cost.py â† POST /api/total-cost/calculate (converted + tax = total)
-â”‚   â”‚           â”œâ”€â”€ analytics.py  â† GET /api/historical-rates (Phase 2)
-â”‚   â”‚           â””â”€â”€ currency.py   â† GET /api/countries, /api/currencies, /api/exchange-rates, /api/convert
-â”‚   â”œâ”€â”€ scripts/
-â”‚   â”‚   â””â”€â”€ build_country_data.py â† regenerates data/country_currencies.json from SIX + pycountry
-â”‚   â””â”€â”€ tests/
-â”‚       â”œâ”€â”€ conftest.py           â† test fixtures (clearly labelled MOCK data, tests only)
-â”‚       â”œâ”€â”€ test_money.py         â† Decimal precision + rounding
-â”‚       â”œâ”€â”€ test_api.py           â† endpoints, validation, timeouts, provider errors
-â”‚       â”œâ”€â”€ test_total_cost.py    â† converted + tax = total, every tax source
-â”‚       â”œâ”€â”€ test_analytics.py     â† historical-rate retrieval, monthly values, statistics, validation
-â”‚       â””â”€â”€ test_live_frankfurter.py â† optional tests against the real API
-â””â”€â”€ frontend/                     â† React + Vite + TypeScript + Tailwind CSS
-    â”œâ”€â”€ package.json              â† scripts and libraries
-    â”œâ”€â”€ vite.config.ts            â† dev server; forwards /api to the backend
-    â”œâ”€â”€ tsconfig.json             â† TypeScript settings
-    â”œâ”€â”€ index.html                â† HTML shell
-    â”œâ”€â”€ .env.example
-    â”œâ”€â”€ public/favicon.svg
-    â””â”€â”€ src/
-        â”œâ”€â”€ main.tsx              â† React entry point
-        â”œâ”€â”€ App.tsx               â† routes
-        â”œâ”€â”€ index.css             â† Tailwind + GlobeTax design tokens
-        â”œâ”€â”€ lib/api.ts            â† typed API client, timeouts, readable errors
-        â”œâ”€â”€ lib/format.ts         â† number/date formatting on decimal strings
-        â”œâ”€â”€ hooks/useCountries.ts â† loads the country list
-        â”œâ”€â”€ components/           â† Layout, CountrySelect (searchable, with flags), Flag, ErrorAlert
-        â”œâ”€â”€ features/converter/   â† TotalResult (C + T = Total, step-by-step), LatestRates
-        â”œâ”€â”€ features/analytics/   â† RateChart (Recharts), StatsTiles, HistoryTable (+ CSV)
-        â””â”€â”€ pages/                â† ConverterPage, AnalyticsPage (loaded on demand), NotFoundPage
+├── README.md                     ← this file
+├── .gitignore
+├── start-dev.ps1                 ← Windows: install (first time) + start both servers
+├── start-dev.sh                  ← Ubuntu: install (first time) + start both servers
+├── backend/                      ← Python / FastAPI API server
+│   ├── requirements.txt          ← runtime libraries (pinned versions)
+│   ├── requirements-dev.txt      ← + test libraries
+│   ├── .env.example              ← optional settings (copy to .env)
+│   ├── pytest.ini                ← test configuration
+│   ├── alembic.ini               ← database migration settings (Phase 3)
+│   ├── migrations/versions/      ← database migrations (0001 = initial schema, 0002 = other official rates)
+│   ├── globetax.db               ← local SQLite database (created automatically, not in Git)
+│   ├── app/
+│   │   ├── main.py               ← creates the FastAPI app, CORS, request logging, routers
+│   │   ├── core/
+│   │   │   ├── config.py         ← settings read from environment variables / .env
+│   │   │   ├── errors.py         ← error classes + uniform JSON error responses
+│   │   │   └── logging.py        ← log format
+│   │   ├── db/                   ← Phase 3: models.py (tables), session.py, seed.py, reference.py (in-memory snapshot)
+│   │   ├── data/                 ← seed files loaded into the database
+│   │   │   ├── country_currencies.json ← country → currency snapshot (ISO 4217 + ISO 3166), with sources
+│   │   │   └── tax_rules.json    ← non-EU national tax rates, each with official source + check date
+│   │   ├── services/
+│   │   │   ├── frankfurter.py    ← HTTP client for Frankfurter: timeouts, Decimal parsing, caching, time series
+│   │   │   ├── analytics.py      ← Phase 2 maths: month-end values, % change, high/low/average (Decimal)
+│   │   │   ├── market_rates.py   ← market-rate fallback (currency-api) for non-ECB currencies
+│   │   │   ├── eu_vat.py         ← client for the European Commission TEDB VAT service (SOAP/XML)
+│   │   │   ├── tax_rules.py      ← loads tax_rules.json; in-force date and "needs re-check" logic
+│   │   │   ├── conversion.py     ← shared conversion logic (used by /convert and /total-cost)
+│   │   │   ├── countries.py      ← loads the country snapshot, picks the convertible currency
+│   │   │   └── money.py          ← pure Decimal maths: C = A × R, ISO 4217 rounding
+│   │   ├── tax_engine/
+│   │   │   └── vat.py            ← add tax (T = N × v / 100) and remove tax (T = G × v / (100 + v)), Decimal
+│   │   ├── schemas/currency.py   ← exact JSON response shapes (Pydantic models)
+│   │   └── api/
+│   │       ├── deps.py           ← shared helpers (currency-code validation)
+│   │       └── routes/
+│   │           ├── health.py     ← GET /api/health
+│   │           ├── total_cost.py ← POST /api/total-cost/calculate (converted + tax = total)
+│   │           ├── analytics.py  ← GET /api/historical-rates (Phase 2)
+│   │           ├── reference_data.py ← GET /api/countries/{code}, /api/tax-rules, /api/data-sources (Phase 3)
+│   │           ├── vat.py        ← GET /api/vat/rates/{country}, POST /api/vat/calculate (Phase 4)
+│   │           └── currency.py   ← GET /api/countries, /api/currencies, /api/exchange-rates, /api/convert
+│   ├── scripts/
+│   │   └── build_country_data.py ← regenerates data/country_currencies.json from SIX + pycountry
+│   └── tests/
+│       ├── conftest.py           ← test fixtures (clearly labelled MOCK data, tests only)
+│       ├── test_money.py         ← Decimal precision + rounding
+│       ├── test_api.py           ← endpoints, validation, timeouts, provider errors
+│       ├── test_total_cost.py    ← converted + tax = total, every tax source
+│       ├── test_analytics.py     ← historical-rate retrieval, monthly values, statistics, validation
+│       ├── test_database.py      ← migrations, seeding, constraints, database endpoints (Phase 3)
+│       ├── test_vat.py           ← add/remove tax, official other rates, own rate, rounding (Phase 4)
+│       └── test_live_frankfurter.py ← optional tests against the real API
+└── frontend/                     ← React + Vite + TypeScript + Tailwind CSS
+    ├── package.json              ← scripts and libraries
+    ├── vite.config.ts            ← dev server; forwards /api to the backend
+    ├── tsconfig.json             ← TypeScript settings
+    ├── index.html                ← HTML shell
+    ├── .env.example
+    ├── public/favicon.svg
+    └── src/
+        ├── main.tsx              ← React entry point
+        ├── App.tsx               ← routes
+        ├── index.css             ← Tailwind + GlobeTax design tokens
+        ├── lib/api.ts            ← typed API client, timeouts, readable errors
+        ├── lib/format.ts         ← number/date formatting on decimal strings
+        ├── hooks/useCountries.ts ← loads the country list
+        ├── components/           ← Layout, CountrySelect (searchable, with flags), Flag, ErrorAlert
+        ├── features/converter/   ← TotalResult (C + T = Total, step-by-step), LatestRates
+        ├── features/analytics/   ← RateChart (Recharts), StatsTiles, HistoryTable (+ CSV)
+        └── pages/                ← ConverterPage, AnalyticsPage (loaded on demand), CountriesPage, TaxPage, NotFoundPage
 ```
 
 ---
@@ -269,19 +290,19 @@ Open **http://localhost:5173**.
 |---|---|---|
 | 1 | Open the page | Amount box, **From country** (United States), **To country** (Germany), a green "VAT will be fetched live from the European Commission" note, a blue **Convert** button. |
 | 2 | Press **Convert** with the amount empty | Red hint "Enter an amount." Nothing is calculated. |
-| 3 | Type `1000`, press **Convert** (or Enter) | Summary: Converted amount â‰ˆ 925 EUR, **+ VAT 19% (verified)**, **= Total**. |
-| 4 | Read Step 1, 2 and 3 below | Step 1 `C = A Ã— R`; Step 2 `T = B Ã— v / 100` with source TEDB, record date, reduced rates; Step 3 `Total = C + T`. Check the numbers add up. |
-| 5 | Change **To country** to France (type `fra`) | Blue hint "You changed the inputs. Press Convertâ€¦". Convert â†’ VAT 20%. |
-| 6 | Change **To country** to India, **Convert** | Green note "national tax rate will be applied automatically". Result: **GST 18% (verified)**, "checked by GlobeTax onâ€¦", an amber "Partial coverage" note (0/5/18/40% slabs), Step 2 shows "Rate in force since 22 Sep 2025" and the GST Council source link. |
+| 3 | Type `1000`, press **Convert** (or Enter) | Summary: Converted amount ≈ 925 EUR, **+ VAT 19% (verified)**, **= Total**. |
+| 4 | Read Step 1, 2 and 3 below | Step 1 `C = A × R`; Step 2 `T = B × v / 100` with source TEDB, record date, reduced rates; Step 3 `Total = C + T`. Check the numbers add up. |
+| 5 | Change **To country** to France (type `fra`) | Blue hint "You changed the inputs. Press Convert…". Convert → VAT 20%. |
+| 6 | Change **To country** to India, **Convert** | Green note "national tax rate will be applied automatically". Result: **GST 18% (verified)**, "checked by GlobeTax on…", an amber "Partial coverage" note (0/5/18/40% slabs), Step 2 shows "Rate in force since 22 Sep 2025" and the GST Council source link. |
 | 7 | Change **To country** to Brazil, **Convert** with the rate box empty | Amber "Tax rate for Brazil (optional)" box. Tax "not available", Total "(tax not included)". No tax is invented. |
 | 8 | Type `17` in the tax-rate box, **Convert** | "Tax 17% (your rate)", amber note "entered by you and has not been verified", total includes it. (United States works the same way: no national tax, you can enter your state sales-tax rate.) |
 | 9 | Pick **To country** Nigeria, **Convert** | Rate type "market rate" (NGN has no ECB rate). Tax "not available": no verified official rate is stored, so none is estimated (you can type one). |
 | 10 | Pick **Japan**, press **Convert** | The result has **no decimals** (JPY has 0 minor units). |
-| 11 | Type `12abc` and press **Convert** | Red hint "Enter a positive numberâ€¦". No request is sent. |
-| 12 | Click "Use a past dateâ€¦", choose `13/01/2024` (a Saturday), **Convert** | Rate date 12 Jan 2024, plus an amber note explaining why. |
-| 13 | Stop the backend and reload | Red alert "Cannot reach the GlobeTax backendâ€¦" with a Retry button. |
+| 11 | Type `12abc` and press **Convert** | Red hint "Enter a positive number…". No request is sent. |
+| 12 | Click "Use a past date…", choose `13/01/2024` (a Saturday), **Convert** | Rate date 12 Jan 2024, plus an amber note explaining why. |
+| 13 | Stop the backend and reload | Red alert "Cannot reach the GlobeTax backend…" with a Retry button. |
 | 14 | Start the backend again, click **Retry** | Countries load again. |
-| 15 | Narrow the window or use phone view (F12 â†’ device toolbar) | Layout stacks into one column; nothing overflows. |
+| 15 | Narrow the window or use phone view (F12 → device toolbar) | Layout stacks into one column; nothing overflows. |
 
 **Analytics page (Phase 2):** click **Analytics** in the top bar (http://localhost:5173/analytics).
 
@@ -289,14 +310,27 @@ Open **http://localhost:5173**.
 |---|---|---|
 | A1 | Open the page | Base USD; EUR, GBP, INR, JPY chips; range **1Y**, **Daily**, **% change**. A 4-line chart, a legend, labels at the line ends, 4 statistic cards, a data table, and a "Where these numbers come from" box. |
 | A2 | Hover over the chart | A vertical line and a box with the date, each rate, and its % change since the start. |
-| A3 | Remove GBP, INR and JPY (Ã— on the chips) | One line remains; **Rate** becomes clickable. Click it: the chart shows "EUR per 1 USD". |
+| A3 | Remove GBP, INR and JPY (× on the chips) | One line remains; **Rate** becomes clickable. Click it: the chart shows "EUR per 1 USD". |
 | A4 | Click **Monthly**, then **10Y** | About 121 month-end points over 10 years. |
 | A5 | Choose **Custom**, set From `2020-01-01`, To `2020-12-31` | The chart, cards and table update for 2020 only. The old chart stays (faded) while loading. |
-| A6 | Choose **Daily** with Custom From `2000-01-01` | Red message "Daily data is limited to 10 years per request. Choose the monthly viewâ€¦". |
+| A6 | Choose **Daily** with Custom From `2000-01-01` | Red message "Daily data is limited to 10 years per request. Choose the monthly view…". |
 | A7 | Click **Download CSV** | A `.csv` file with date, rate and % change columns. |
 | A8 | Change **Base currency** to EUR | EUR's chip turns grey (it's the base, so it isn't drawn); the other currencies are shown against EUR. |
-| A9 | Add a 5th currency with "Add currencyâ€¦" | The new colour is unused; the existing currencies keep their colours. The add box disappears at 5. |
+| A9 | Add a 5th currency with "Add currency…" | The new colour is unused; the existing currencies keep their colours. The add box disappears at 5. |
 | A10 | Stop the backend and change a filter | Red "Could not load historical rates" alert with **Retry**; the previous chart stays visible, faded. |
+
+**Tax page (Phase 4):** click **Tax** in the top bar (http://localhost:5173/tax).
+
+| # | Do this | Expected result |
+|---|---|---|
+| T1 | Open the page | Country Germany; "Without tax" selected; rates **19% Standard rate** and **7% Reduced rate** (official, live), "My own rate"; an "Official rates: Germany" card with the TEDB source. |
+| T2 | Type `100`, press **Calculate** | Price without tax 100 EUR, VAT 19% = **19.00 EUR**, price with tax **119.00 EUR**, three steps. |
+| T3 | Pick **Switzerland**, choose **Including tax**, type `100`, **Calculate** | Net **92.51 CHF** (exact 92.5069…), VAT 8.1% **7.49 CHF** (exact 7.4930…), gross 100 CHF. Step 2 shows `100 × 8.1 / 108.1`. |
+| T4 | Choose the **2.6%** rate, **Calculate** | "Official rate: Reduced rate (e.g. food, medicines)"; tax 2.53 CHF. |
+| T5 | Pick **Albania** | Amber note: no verified rate, nothing estimated; only "My own rate" is offered. Type `20`, amount `1000`, **Calculate** → amber "Your own rate, not verified", 200.00 ALL tax. |
+| T6 | Pick **Japan**, amount `1001`, **Calculate** | Tax **100 JPY**, no decimals; the step says "rounded to 0 decimal places for JPY". |
+| T7 | Pick **Panama** | Currency box offers PAB and USD. |
+| T8 | Pick **United States** | "No national VAT/GST, according to the official source"; you may type your sales-tax rate. |
 
 API documentation (interactive): **http://127.0.0.1:8000/docs**
 
@@ -311,6 +345,8 @@ curl "http://127.0.0.1:8000/api/convert?from=USD&to=EUR&amount=100"
 curl "http://127.0.0.1:8000/api/convert?from=USD&to=EUR&amount=100&date=2024-01-13"
 curl -X POST "http://127.0.0.1:8000/api/total-cost/calculate" -H "Content-Type: application/json" -d "{\"amount\":\"1000\",\"from_country\":\"US\",\"to_country\":\"DE\"}"
 curl "http://127.0.0.1:8000/api/historical-rates?base=USD&symbols=EUR,INR&start=2025-01-01&end=2025-12-31&interval=monthly"
+curl "http://127.0.0.1:8000/api/vat/rates/CH"
+curl -X POST "http://127.0.0.1:8000/api/vat/calculate" -H "Content-Type: application/json" -d "{\"country\":\"CH\",\"amount\":\"100\",\"mode\":\"remove\"}"
 ```
 Windows PowerShell version of the last one:
 ```powershell
@@ -323,12 +359,30 @@ source exists). Response: `conversion` (same as `/api/convert`), `tax` (status `
 `user_entered` / `unavailable`, rate, source, dates, calculation), `total`, `assumptions`, `disclaimer`.
 (In Windows PowerShell use `curl.exe` instead of `curl`, or open the URLs in a browser.)
 
+`POST /api/vat/calculate` (Phase 4) body fields:
+
+| Field | Required | Meaning |
+|---|---|---|
+| `country` | yes | ISO 2-letter code |
+| `amount` | yes | Positive decimal string, up to 8 decimals |
+| `mode` | no (default `add`) | `add`: amount is without tax, tax is added. `remove`: amount includes tax, tax is taken out |
+| `rate_choice` | no (default `standard`) | `standard` (official standard rate), `other` (one of the official other rates, given in `rate`), `custom` (your own rate in `rate`, labelled `user_entered`) |
+| `rate` | for `other` / `custom` | Percent, e.g. `"2.6"`. For `other` it must be one of the official rates, or the request is refused |
+| `currency` | no | One of the country's currencies (default: its main currency) |
+| `date` | no | Rate in force on that date (not in the future) |
+
+Response: `net`, `tax`, `gross`, `tax_unrounded`, `net_unrounded` (remove mode), `status`
+(`verified` / `user_entered`), `rate`, `rate_label`, `steps`, `rates` (same as
+`GET /api/vat/rates/{country}`: status, standard rate, `options`, source, dates, coverage),
+`assumptions`, `disclaimer`. If the country has no verified rate, `standard` / `other` are refused
+with a clear message: choose `custom` to type a rate.
+
 `GET /api/historical-rates` (Phase 2) query parameters:
 
 | Parameter | Required | Meaning |
 |---|---|---|
 | `base` | no (default `USD`) | Base currency (ECB currencies only) |
-| `symbols` | yes | 1â€“5 comma-separated currency codes, e.g. `EUR,INR` |
+| `symbols` | yes | 1–5 comma-separated currency codes, e.g. `EUR,INR` |
 | `start` | yes | First date, `YYYY-MM-DD`, not before `1999-01-04` |
 | `end` | no (default today) | Last date, not in the future |
 | `interval` | no (default `daily`) | `daily`, or `monthly` (last published rate of each month). Daily ranges are limited to 10 years. |
@@ -337,7 +391,7 @@ Response: `points` (date, `rates`, `change_pct` since the first point), `stats` 
 (start/end rate, `change`, `change_pct`, `high`/`low` with dates, `average`, `observations`),
 `first_date` / `last_date` (actual published dates), `source`, `retrieved_at`, `definitions`
 (how each figure is computed) and `notes`. All numbers are decimal strings.
-`% change = (end âˆ’ start) / start Ã— 100`, rounded to 4 decimals.
+`% change = (end − start) / start × 100`, rounded to 4 decimals.
 
 Example `/api/convert` response. The numbers depend on the day's published rate:
 ```json
@@ -349,8 +403,8 @@ Example `/api/convert` response. The numbers depend on the day's published rate:
   "inverse_rate": "1.080101",
   "converted_amount": "92.58",
   "converted_amount_unrounded": "92.58400",
-  "formula": "C = A Ã— R",
-  "calculation": "100 Ã— 0.92584 = 92.584",
+  "formula": "C = A × R",
+  "calculation": "100 × 0.92584 = 92.584",
   "rounding": {"decimals": 2, "method": "ROUND_HALF_UP", "minor_units_verified": true},
   "requested_date": null,
   "rate_date": "2026-12-04",
@@ -371,7 +425,7 @@ Errors always look like:
 | 400 | `invalid_currency` | Not 3 letters, or not supported by the data source |
 | 400 | `invalid_request` | Future date, date before 1999-01-04, etc. |
 | 404 | `rate_not_found` | The provider has no rate for that request |
-| 422 | `validation_error` | Amount missing, â‰¤ 0, not a number, or more than 8 decimals |
+| 422 | `validation_error` | Amount missing, ≤ 0, not a number, or more than 8 decimals |
 | 502 | `upstream_unavailable` / `upstream_bad_response` | Provider unreachable or returned bad data |
 | 504 | `upstream_timeout` | Provider did not answer within the timeout |
 
@@ -384,7 +438,7 @@ From `backend` with the virtual environment active:
 ```bash
 pytest
 ```
-Expected: `107 passed, 9 skipped`. The 9 skipped are the live tests. The tests use their own
+Expected: `122 passed, 10 skipped`. The 10 skipped are the live tests. The tests use their own
 temporary database file, never your `globetax.db`.
 
 Live tests against the real Frankfurter API (needs internet):
@@ -405,7 +459,7 @@ npm run build
 ```
 
 **About mock data:** `backend/tests/conftest.py` contains made-up rates used **only** by
-automated tests to check GlobeTax's own logic (e.g. that 3 Ã— 150.5 JPY rounds to 452).
+automated tests to check GlobeTax's own logic (e.g. that 3 × 150.5 JPY rounds to 452).
 The running application never uses them; it always calls the real API.
 
 ---
@@ -429,7 +483,7 @@ The running application never uses them; it always calls the real API.
 | Backend code changed but the app still behaves the old way (Windows) | uvicorn's auto-reload sometimes keeps the old process while the browser holds a connection | Stop the backend with Ctrl + C and start it again |
 | "Could not get the verified VAT rate" | The European Commission service is slow or down | Retry later; conversion still works. You can enter a rate yourself meanwhile |
 | Rate date is a few days old | Weekend or holiday: the ECB publishes only on working days | Expected behaviour; the date shown is the one the rate applies to |
-| Analytics says "ECB reference rates â€¦ do not cover: NGN" | Historical analytics only has ECB currencies | Expected: pick an ECB currency. The converter still handles NGN with market rates |
+| Analytics says "ECB reference rates … do not cover: NGN" | Historical analytics only has ECB currencies | Expected: pick an ECB currency. The converter still handles NGN with market rates |
 | Analytics chart starts a day or two before the chosen date | The chosen start was a weekend/holiday | Expected: the note under the chart says which published rate was used |
 | Blank page + "Invalid hook call" in the browser console after `npm install` | Vite's dev cache was rebuilt while the page was open | Reload the page (Ctrl + F5); if it persists, stop `npm run dev`, delete `frontend/node_modules/.vite`, start again |
 
@@ -473,7 +527,7 @@ uses each currency's decimal places from the SIX ISO 4217 list (e.g. VND 0, KWD 
 **How the destination tax is found** (in this order):
 
 1. **EU (27 countries):** live from the European Commission TEDB (above).
-2. **Stored official rules (36 countries, plus 5 with no national VAT):** the `tax_rules` database
+2. **Stored official rules (39 countries, plus 5 with no national VAT):** the `tax_rules` database
    table, loaded from `backend/app/data/tax_rules.json` (see section 10). Each rule
    holds the rate, the date it came into force, an official source link (government or tax
    authority) and the date GlobeTax checked it. The app shows all of these.
@@ -495,7 +549,7 @@ uses each currency's decimal places from the SIX ISO 4217 list (e.g. VND 0, KWD 
    | South Korea | VAT | 10% | complete |
    | Switzerland | MWST | 8.1% | complete |
    | United Kingdom | VAT | 20% | complete |
-   | TÃ¼rkiye | KDV | 20% | partial: 10%/1% reduced |
+   | Türkiye | KDV | 20% | partial: 10%/1% reduced |
    | Thailand | VAT | 7% (temporary, until 30 Sep 2027) | complete |
    | Iceland | VSK | 24% | complete |
    | Faroe Islands | MVG | 25% | complete |
@@ -504,7 +558,7 @@ uses each currency's decimal places from the SIX ISO 4217 list (e.g. VND 0, KWD 
    | Monaco | TVA (French rules) | 20% | complete |
    | Liechtenstein | MWST (Swiss rules) | 8.1% | complete |
    | Andorra | IGI | 4.5% | partial: 0/1/2.5/9.5% |
-   | Guadeloupe, Martinique, RÃ©union | TVA | 8.5% | complete |
+   | Guadeloupe, Martinique, Réunion | TVA | 8.5% | complete |
    | Panama | ITBMS | 7% | partial: 10%/15% on some goods |
    | Namibia, Lesotho | VAT | 15% | complete |
    | United Arab Emirates, Oman | VAT | 5% | complete (zero-rated/exempt items exist) |
@@ -512,10 +566,13 @@ uses each currency's decimal places from the SIX ISO 4217 list (e.g. VND 0, KWD 
    | Chile | IVA | 19% | complete |
    | Colombia | IVA | 19% | partial: 5% on some goods |
    | Morocco | TVA | 20% | partial: 7/10/14% on some goods/services |
-   | United States | none (no national VAT/sales tax) | â€” | states/cities set sales tax; user can enter it |
-   | Hong Kong, Guernsey, French Guiana, Mayotte | none (no VAT/GST) | â€” | stated by official source |
+   | Peru | IGV + IPM | 18% (IGV 15.5% + IPM 2.5% in 2026, total stays 18% to 2029) | complete |
+   | Tanzania | VAT | 18% | partial: Mainland Tanzania only (not Zanzibar) |
+   | Uruguay | IVA | 22% | partial: 10% minimum rate on listed items |
+   | United States | none (no national VAT/sales tax) | — | states/cities set sales tax; user can enter it |
+   | Hong Kong, Guernsey, French Guiana, Mayotte | none (no VAT/GST) | — | stated by official source |
 
-   In the country picker, **tax âœ“** marks countries with a verified rate and **no VAT** marks
+   In the country picker, **tax ✓** marks countries with a verified rate and **no VAT** marks
    countries with no national VAT/GST.
 
    Safeguards: a rule is **not used for dates before it came into force**; a rule not re-checked
@@ -529,13 +586,20 @@ uses each currency's decimal places from the SIX ISO 4217 list (e.g. VND 0, KWD 
    A temporary rate (Thailand) is **not used after `valid_until`** until it is re-checked.
    Not in the official list because no government page confirmed them (checked Dec 2026):
    Indonesia, Malaysia, Montenegro, Ecuador, El Salvador, Puerto Rico, Saudi Arabia, Bahrain,
-   Nigeria, Egypt, Argentina, Russia, Ukraine, Pakistan (official page unreachable or rate not
-   stated in readable text), and Vietnam (temporary 8% rate with exclusions until 2026-12-31).
+   Nigeria, Egypt, Argentina, Russia, Ukraine, Pakistan, Albania, Georgia, Serbia (official page
+   unreachable or rate not stated in readable text), Ghana (its rate changed on 1 Jan 2026 and the
+   official page found still shows the old rate), and Vietnam (temporary 8% rate with exclusions
+   until 2026-12-31).
+
+   **Other official rates** (`other_rates` in `tax_rules.json`, Phase 4): reduced, zero or higher
+   rates are stored only where the same official source states them, each with a short label
+   (e.g. Switzerland 2.6% "food, medicines", 3.8% "accommodation"). The Tax page lets the user
+   pick one; GlobeTax never decides which product gets which rate.
 3. **Any other country:** tax is "not available", unless the user types a rate (shown as unverified).
    **No estimated or third-party rates are used.** (PwC reference rates were removed on
    2026-12-06 at the user's request: only exact rates from official sources are applied.)
 
-In total, **63 countries** get a verified destination tax automatically (27 EU live + 36 official
+In total, **66 countries** get a verified destination tax automatically (27 EU live + 39 official
 rules), and 5 more are confirmed to have no national VAT/GST. The **Countries** page lists every
 country and shows which ones still need an official rate.
 
@@ -548,8 +612,9 @@ There is no free, official, worldwide tax-rate API (checked December 2026). Othe
 | National tax authorities | One country each | Web pages/PDFs, not APIs; added one by one to `tax_rules.json` with source and date |
 
 **The tax model is deliberately simple** (shown as "Assumptions" in the app): destination country's
-standard rate, applied to the converted amount treated as a net price. Reduced rates, exemptions,
-customs duty and fees come in later phases.
+standard rate, applied to the converted amount treated as a net price. On the **Tax** page
+(Phase 4) you can also take tax out of a gross price and pick an official reduced/zero rate.
+Exemptions, reverse charge, customs duty and fees come in later phases.
 
 GlobeTax always says which source a number came from: ECB or market rate; EU TEDB, official
 rule, or user-entered tax. Every amount is shown rounded to the currency's decimal places **and**
@@ -559,10 +624,10 @@ as its exact unrounded value (e.g. `1,143.01 EUR`, exact `1143.0050304`).
 
 ## 9. Roadmap
 
-1. âœ… Real-time currency converter
-2. âœ… Historical currency analytics (charts with Recharts)
-3. âœ… Country database and tax rule database (SQLAlchemy, Alembic; SQLite by default, PostgreSQL-ready)
-4. Country-specific VAT/GST calculation
+1. ✅ Real-time currency converter
+2. ✅ Historical currency analytics (charts with Recharts)
+3. ✅ Country database and tax rule database (SQLAlchemy, Alembic; SQLite by default, PostgreSQL-ready)
+4. ✅ Country-specific VAT/GST calculation (add/remove tax, official reduced/zero rates)
 5. Import duty and HS code integration
 6. Transaction fee calculator
 7. Explainable unified cost engine
@@ -601,7 +666,7 @@ source URL, unknown country) is refused with a clear error instead of being load
 | `currencies` | ISO 4217 code, name, decimal places |
 | `countries` | ISO 3166-1 code and name |
 | `country_currencies` | Which currencies each country uses, in order |
-| `tax_rules` | Tax name, `standard`/`none`, exact rate (text), `effective_from`, `valid_until`, coverage, note, status `verified`, source, `verified_on` |
+| `tax_rules` | Tax name, `standard`/`none`, exact rate (text), `effective_from`, `valid_until`, coverage, note, `other_rates` (JSON text of official reduced/zero/higher rates, added by migration 0002), status `verified`, source, `verified_on` |
 | `seed_state` | Seed version and load time |
 | `alembic_version` | Migration the schema is at |
 
@@ -652,18 +717,18 @@ curl "http://127.0.0.1:8000/api/database/status"           # backend, schema ver
 
 | # | Do this | Expected result |
 |---|---|---|
-| D1 | Open **Countries** in the top bar | 246 countries; counts on the filter buttons (Verified tax rate 63, No national VAT 5, No verified rate yet 178). |
+| D1 | Open **Countries** in the top bar | 246 countries; counts on the filter buttons (Verified tax rate 66, No national VAT 5, No verified rate yet 175). |
 | D2 | Type `inr` in Search | India and Bhutan (both use INR). |
-| D3 | Click **India** | Detail: INR (2 decimals), official ECB rate, "GST 18% from GST Councilâ€¦", rule history with in-force date and source link. |
+| D3 | Click **India** | Detail: INR (2 decimals), official ECB rate, "GST 18% from GST Council…", rule history with in-force date and source link. |
 | D4 | Click **Germany** | "fetched live from the European Commission (TEDB)". |
 | D5 | Click **No verified rate yet**, then Nigeria | Amber note: no verified official rate stored, GlobeTax does not estimate it. |
-| D6 | Look at the **Database** card | sqlite Â· schema 0001 Â· load time Â· the two seed files. |
+| D6 | Look at the **Database** card | sqlite · schema 0002 · load time · the two seed files. |
 
 **Troubleshooting:**
 
 | Problem | Fix |
 |---|---|
-| `ImportError: DLL load failed â€¦ Application Control policy has blocked this file` (Windows) | Windows Smart App Control blocked a compiled library. Use the pinned `sqlalchemy==2.0.59` from `requirements.txt` (`pip install -r requirements.txt`); it falls back to pure Python. |
-| `tax_rules.json has problems: â€¦` at startup | Fix the listed line in the seed file and restart. |
+| `ImportError: DLL load failed … Application Control policy has blocked this file` (Windows) | Windows Smart App Control blocked a compiled library. Use the pinned `sqlalchemy==2.0.59` from `requirements.txt` (`pip install -r requirements.txt`); it falls back to pure Python. |
+| `tax_rules.json has problems: …` at startup | Fix the listed line in the seed file and restart. |
 | `database is locked` | Close DB Browser for SQLite (or other programs using `globetax.db`) and retry. |
 | Want a clean database | Stop the backend, delete `backend/globetax.db`, start it again. |

@@ -16,6 +16,14 @@ from decimal import Decimal
 
 
 @dataclass(frozen=True)
+class OtherRate:
+    """A reduced, zero or higher rate stated by the rule's official source."""
+
+    rate: Decimal
+    label: str  # what it applies to, as described by the source
+
+
+@dataclass(frozen=True)
 class TaxRule:
     country: str
     tax_name: str
@@ -29,6 +37,7 @@ class TaxRule:
     verified_on: date
     valid_until: date | None = None  # for temporary rates (e.g. Thailand's reduced 7%)
     id: int | None = None
+    other_rates: tuple[OtherRate, ...] = ()
 
 
 def _ref():
