@@ -29,6 +29,19 @@ MOCK_HISTORICAL_USD = {"amount": 1.0, "base": "USD", "date": "2024-01-12",
                        "rates": {"EUR": 0.91, "INR": 82.5}}
 
 
+MARKET_HOST = "mock.market.test"
+# MOCK market-rate snapshot (currency-api format: lowercase codes; btc must be ignored).
+MOCK_MARKET_USD = {"date": "2026-01-02", "usd": {"eur": 0.95, "ngn": 1500.5, "kes": 130.25, "btc": 0.00001}}
+
+
+def market_handler(request: httpx.Request) -> httpx.Response:
+    # URL shape: https://mock.market.test/{tag}/{base}.json
+    tag, base = request.url.path.strip("/").split("/")
+    if base == "usd.json" and tag in ("latest", "2024-06-03"):
+        return httpx.Response(200, json=MOCK_MARKET_USD)
+    return httpx.Response(404, text="not found")
+
+
 TEDB_HOST = "mock.tedb.test"
 _T = "urn:ec.europa.eu:taxud:tedb:services:v1:IVatRetrievalService:types"
 
@@ -83,6 +96,8 @@ def tedb_handler(request: httpx.Request) -> httpx.Response:
 def default_handler(request: httpx.Request) -> httpx.Response:
     if request.url.host == TEDB_HOST:
         return tedb_handler(request)
+    if request.url.host == MARKET_HOST:
+        return market_handler(request)
     path = request.url.path
     base = request.url.params.get("base", "EUR")
     symbols = request.url.params.get("symbols")
@@ -113,6 +128,7 @@ def make_client() -> Callable[..., TestClient]:
             _env_file=None,
             frankfurter_base_url="https://mock.frankfurter.test/v1",
             tedb_url=f"https://{TEDB_HOST}/ws/",
+            market_rates_urls=f"https://{MARKET_HOST}/{{tag}}/{{base}}.json",
         )
         app = create_app(settings=settings, transport=httpx.MockTransport(handler))
         client = TestClient(app)

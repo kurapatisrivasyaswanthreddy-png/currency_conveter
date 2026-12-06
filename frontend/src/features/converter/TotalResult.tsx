@@ -1,4 +1,4 @@
-import { AlertTriangle, BadgeCheck, CalendarDays, Clock, Database, Info, PencilLine } from "lucide-react";
+import { AlertTriangle, BadgeCheck, BookOpen, CalendarDays, Clock, Database, Info, PencilLine } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { Flag } from "../../components/Flag";
@@ -33,7 +33,7 @@ export function TotalResult({ data, stale }: Props) {
           <SummaryRow
             label={
               <>
-                Converted amount{" "}
+                {data.converted ? "Converted amount" : "Amount (not converted)"}{" "}
                 <span className="text-slate-400">
                   ({formatDecimal(c.amount)} {c.from_currency})
                 </span>
@@ -65,6 +65,18 @@ export function TotalResult({ data, stale }: Props) {
         <Row k="Formula" v={<code>{c.formula}</code>} />
         <Row k="A: amount" v={`${formatDecimal(c.amount)} ${c.from_currency}`} mono />
         <Row k="R: exchange rate" v={`${c.rate} ${c.to_currency} per ${c.from_currency}`} mono />
+        <Row
+          k="Rate type"
+          v={
+            c.rate_kind === "market" ? (
+              <span className="text-amber-800">Market rate (fallback: the ECB does not publish this currency)</span>
+            ) : c.rate_kind === "same_currency" ? (
+              data.converted ? "Same currency" : "Not converted (no exchange rate for the destination currency)"
+            ) : (
+              "European Central Bank reference rate"
+            )
+          }
+        />
         <Row k="C: exact" v={c.calculation} mono />
         <Row
           k="C: rounded"
@@ -120,7 +132,12 @@ export function TotalResult({ data, stale }: Props) {
             {tax.rate_record_date && <Row k="Source record date" v={formatCalendarDate(tax.rate_record_date)} />}
             {tax.effective_from && <Row k="Rate in force since" v={formatCalendarDate(tax.effective_from)} />}
             {tax.valid_until && <Row k="Temporary rate until" v={formatCalendarDate(tax.valid_until)} />}
-            {tax.verified_on && <Row k="Checked by GlobeTax" v={formatCalendarDate(tax.verified_on)} />}
+            {tax.verified_on && (
+              <Row
+                k={tax.source_type === "reference" ? "Retrieved from PwC" : "Checked by GlobeTax"}
+                v={formatCalendarDate(tax.verified_on)}
+              />
+            )}
             {tax.retrieved_at && (
               <Row
                 k="Retrieved"
@@ -194,7 +211,9 @@ function TaxLabel({ tax }: { tax: TaxBlock }) {
   return (
     <>
       {tax.country.name} {tax.tax_name} {tax.rate && pct(tax.rate)}{" "}
-      <span className="text-slate-400">({tax.status === "verified" ? "verified" : "your rate"})</span>
+      <span className="text-slate-400">
+        ({tax.status === "verified" ? "verified" : tax.status === "reference" ? "reference rate" : "your rate"})
+      </span>
     </>
   );
 }
@@ -226,6 +245,29 @@ function StatusBanner({ tax }: { tax: TaxBlock }) {
             <span>
               This stored rate has not been re-checked recently. Confirm it with the official source before relying
               on it.
+            </span>
+          </p>
+        )}
+      </div>
+    );
+  }
+  if (tax.status === "reference") {
+    return (
+      <div className="space-y-2">
+        <p className="flex gap-2 rounded-xl border border-sky-200 bg-sky-50 p-3 text-sm text-sky-900">
+          <BookOpen className="mt-0.5 size-4 shrink-0" aria-hidden />
+          <span>
+            Reference rate: {tax.country.name}'s standard {tax.tax_name} rate is taken from PwC Worldwide Tax
+            Summaries, a professional reference (not a government source), retrieved on{" "}
+            {tax.verified_on ? formatCalendarDate(tax.verified_on) : "an unknown date"}. Check it with{" "}
+            {tax.country.name}'s tax authority before relying on it.
+          </span>
+        </p>
+        {tax.coverage === "partial" && tax.coverage_note && (
+          <p className="flex gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+            <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
+            <span>
+              <strong className="font-semibold">Partial coverage:</strong> {tax.coverage_note}
             </span>
           </p>
         )}

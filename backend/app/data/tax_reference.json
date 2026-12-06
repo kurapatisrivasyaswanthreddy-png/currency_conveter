@@ -1,0 +1,829 @@
+{
+ "meta": {
+  "description": "Standard VAT/GST/sales-tax rates from PwC Worldwide Tax Summaries (quick chart, retrieved 2026-12-06). A professional reference, NOT a government source: GlobeTax shows these as reference rates, never as verified. Used only for countries with no EU TEDB rate and no official rule in tax_rules.json.",
+  "source_name": "PwC Worldwide Tax Summaries",
+  "source_url": "https://taxsummaries.pwc.com/quick-charts/value-added-tax-vat-rates"
+ },
+ "rules": [
+  {
+   "country": "AL",
+   "tax_name": "VAT",
+   "kind": "standard",
+   "rate": "20",
+   "coverage": "complete",
+   "note": "Standard rate as listed by PwC.",
+   "verified_on": "2026-12-06"
+  },
+  {
+   "country": "AO",
+   "tax_name": "VAT",
+   "kind": "standard",
+   "rate": "14",
+   "coverage": "partial",
+   "note": "Reduced or other rates may apply to some goods and services (see the PwC country summary).",
+   "verified_on": "2026-12-06"
+  },
+  {
+   "country": "AR",
+   "tax_name": "VAT (IVA)",
+   "kind": "standard",
+   "rate": "21",
+   "coverage": "partial",
+   "note": "Reduced or other rates may apply to some goods and services (see the PwC country summary).",
+   "verified_on": "2026-12-06"
+  },
+  {
+   "country": "AM",
+   "tax_name": "VAT",
+   "kind": "standard",
+   "rate": "20",
+   "coverage": "complete",
+   "note": "Standard rate as listed by PwC.",
+   "verified_on": "2026-12-06"
+  },
+  {
+   "country": "AZ",
+   "tax_name": "VAT",
+   "kind": "standard",
+   "rate": "18",
+   "coverage": "complete",
+   "note": "Standard rate as listed by PwC.",
+   "verified_on": "2026-12-06"
+  },
+  {
+   "country": "BS",
+   "tax_name": "VAT",
+   "kind": "standard",
+   "rate": "10",
+   "coverage": "complete",
+   "note": "Standard rate as listed by PwC.",
+   "verified_on": "2026-12-06"
+  },
+  {
+   "country": "BH",
+   "tax_name": "VAT",
+   "kind": "standard",
+   "rate": "10",
+   "coverage": "complete",
+   "note": "Standard rate as listed by PwC.",
+   "verified_on": "2026-12-06"
+  },
+  {
+   "country": "BD",
+   "tax_name": "VAT",
+   "kind": "standard",
+   "rate": "15",
+   "coverage": "partial",
+   "note": "Reduced or other rates may apply to some goods and services (see the PwC country summary).",
+   "verified_on": "2026-12-06"
+  },
+  {
+   "country": "BB",
+   "tax_name": "VAT",
+   "kind": "standard",
+   "rate": "17.5",
+   "coverage": "complete",
+   "note": "Standard rate as listed by PwC.",
+   "verified_on": "2026-12-06"
+  },
+  {
+   "country": "BM",
+   "tax_name": "VAT / GST",
+   "kind": "none",
+   "rate": null,
+   "coverage": "partial",
+   "note": "No VAT or GST (PwC: not levied).",
+   "verified_on": "2026-12-06"
+  },
+  {
+   "country": "BO",
+   "tax_name": "VAT (IVA)",
+   "kind": "standard",
+   "rate": "13",
+   "coverage": "complete",
+   "note": "Standard rate as listed by PwC.",
+   "verified_on": "2026-12-06"
+  },
+  {
+   "country": "BA",
+   "tax_name": "VAT (PDV)",
+   "kind": "standard",
+   "rate": "17",
+   "coverage": "complete",
+   "note": "Standard rate as listed by PwC.",
+   "verified_on": "2026-12-06"
+  },
+  {
+   "country": "BW",
+   "tax_name": "VAT",
+   "kind": "standard",
+   "rate": "14",
+   "coverage": "complete",
+   "note": "Standard rate as listed by PwC.",
+   "verified_on": "2026-12-06"
+  },
+  {
+   "country": "BN",
+   "tax_name": "VAT / GST",
+   "kind": "none",
+   "rate": null,
+   "coverage": "partial",
+   "note": "No VAT or GST (PwC: not levied).",
+   "verified_on": "2026-12-06"
+  },
+  {
+   "country": "CV",
+   "tax_name": "VAT (IVA)",
+   "kind": "standard",
+   "rate": "15",
+   "coverage": "complete",
+   "note": "Standard rate as listed by PwC.",
+   "verified_on": "2026-12-06"
+  },
+  {
+   "country": "KH",
+   "tax_name": "VAT",
+   "kind": "standard",
+   "rate": "10",
+   "coverage": "complete",
+   "note": "Standard rate as listed by PwC.",
+   "verified_on": "2026-12-06"
+  },
+  {
+   "country": "CM",
+   "tax_name": "VAT",
+   "kind": "standard",
+   "rate": "19.25",
+   "coverage": "complete",
+   "note": "Standard rate as listed by PwC.",
+   "verified_on": "2026-12-06"
+  },
+  {
+   "country": "KY",
+   "tax_name": "VAT / GST",
+   "kind": "none",
+   "rate": null,
+   "coverage": "partial",
+   "note": "No VAT or GST (PwC: not levied).",
+   "verified_on": "2026-12-06"
+  },
+  {
+   "country": "TD",
+   "tax_name": "VAT",
+   "kind": "standard",
+   "rate": "18",
+   "coverage": "complete",
+   "note": "Standard rate as listed by PwC.",
+   "verified_on": "2026-12-06"
+  },
+  {
+   "country": "CL",
+   "tax_name": "VAT (IVA)",
+   "kind": "standard",
+   "rate": "19",
+   "coverage": "complete",
+   "note": "Standard rate as listed by PwC.",
+   "verified_on": "2026-12-06"
+  },
+  {
+   "country": "CO",
+   "tax_name": "VAT (IVA)",
+   "kind": "standard",
+   "rate": "19",
+   "coverage": "partial",
+   "note": "Reduced or other rates may apply to some goods and services (see the PwC country summary).",
+   "verified_on": "2026-12-06"
+  },
+  {
+   "country": "CD",
+   "tax_name": "VAT",
+   "kind": "standard",
+   "rate": "16",
+   "coverage": "complete",
+   "note": "Standard rate as listed by PwC.",
+   "verified_on": "2026-12-06"
+  },
+  {
+   "country": "CG",
+   "tax_name": "VAT",
+   "kind": "standard",
+   "rate": "18.9",
+   "coverage": "complete",
+   "note": "18% VAT plus a 5% surtax on the VAT (PwC: 18.90 combined).",
+   "verified_on": "2026-12-06"
+  },
+  {
+   "country": "CR",
+   "tax_name": "VAT (IVA)",
+   "kind": "standard",
+   "rate": "13",
+   "coverage": "partial",
+   "note": "Reduced or other rates may apply to some goods and services (see the PwC country summary).",
+   "verified_on": "2026-12-06"
+  },
+  {
+   "country": "DO",
+   "tax_name": "VAT (ITBIS)",
+   "kind": "standard",
+   "rate": "18",
+   "coverage": "complete",
+   "note": "Standard rate as listed by PwC.",
+   "verified_on": "2026-12-06"
+  },
+  {
+   "country": "EC",
+   "tax_name": "VAT (IVA)",
+   "kind": "standard",
+   "rate": "15",
+   "coverage": "complete",
+   "note": "Standard rate as listed by PwC.",
+   "verified_on": "2026-12-06"
+  },
+  {
+   "country": "EG",
+   "tax_name": "VAT",
+   "kind": "standard",
+   "rate": "14",
+   "coverage": "complete",
+   "note": "Standard rate as listed by PwC.",
+   "verified_on": "2026-12-06"
+  },
+  {
+   "country": "SV",
+   "tax_name": "VAT (IVA)",
+   "kind": "standard",
+   "rate": "13",
+   "coverage": "complete",
+   "note": "Standard rate as listed by PwC.",
+   "verified_on": "2026-12-06"
+  },
+  {
+   "country": "GQ",
+   "tax_name": "VAT",
+   "kind": "standard",
+   "rate": "15",
+   "coverage": "complete",
+   "note": "Standard rate as listed by PwC.",
+   "verified_on": "2026-12-06"
+  },
+  {
+   "country": "SZ",
+   "tax_name": "VAT",
+   "kind": "standard",
+   "rate": "15",
+   "coverage": "complete",
+   "note": "Standard rate as listed by PwC.",
+   "verified_on": "2026-12-06"
+  },
+  {
+   "country": "ET",
+   "tax_name": "VAT",
+   "kind": "standard",
+   "rate": "15",
+   "coverage": "complete",
+   "note": "Standard rate as listed by PwC.",
+   "verified_on": "2026-12-06"
+  },
+  {
+   "country": "GA",
+   "tax_name": "VAT",
+   "kind": "standard",
+   "rate": "18",
+   "coverage": "complete",
+   "note": "Standard rate as listed by PwC.",
+   "verified_on": "2026-12-06"
+  },
+  {
+   "country": "GE",
+   "tax_name": "VAT",
+   "kind": "standard",
+   "rate": "18",
+   "coverage": "complete",
+   "note": "Standard rate as listed by PwC.",
+   "verified_on": "2026-12-06"
+  },
+  {
+   "country": "GH",
+   "tax_name": "VAT",
+   "kind": "standard",
+   "rate": "15",
+   "coverage": "partial",
+   "note": "PwC: standard rate 15%; NHIL (2.5%) and GETFund (2.5%) levies are also charged on taxable supplies and are not included here.",
+   "verified_on": "2026-12-06"
+  },
+  {
+   "country": "GI",
+   "tax_name": "VAT / GST",
+   "kind": "none",
+   "rate": null,
+   "coverage": "partial",
+   "note": "No VAT or GST (PwC: not levied).",
+   "verified_on": "2026-12-06"
+  },
+  {
+   "country": "GL",
+   "tax_name": "VAT / GST",
+   "kind": "none",
+   "rate": null,
+   "coverage": "partial",
+   "note": "No VAT or GST (PwC: not levied).",
+   "verified_on": "2026-12-06"
+  },
+  {
+   "country": "GT",
+   "tax_name": "VAT (IVA)",
+   "kind": "standard",
+   "rate": "12",
+   "coverage": "complete",
+   "note": "Standard rate as listed by PwC.",
+   "verified_on": "2026-12-06"
+  },
+  {
+   "country": "GY",
+   "tax_name": "VAT",
+   "kind": "standard",
+   "rate": "14",
+   "coverage": "complete",
+   "note": "Standard rate as listed by PwC.",
+   "verified_on": "2026-12-06"
+  },
+  {
+   "country": "HN",
+   "tax_name": "Sales tax (ISV)",
+   "kind": "standard",
+   "rate": "15",
+   "coverage": "partial",
+   "note": "Reduced or other rates may apply to some goods and services (see the PwC country summary).",
+   "verified_on": "2026-12-06"
+  },
+  {
+   "country": "ID",
+   "tax_name": "VAT (PPN)",
+   "kind": "standard",
+   "rate": "12",
+   "coverage": "partial",
+   "note": "PwC lists 12%. Indonesian rules apply the rate to a reduced base for some goods, so the actual tax can be lower.",
+   "verified_on": "2026-12-06"
+  },
+  {
+   "country": "CI",
+   "tax_name": "VAT",
+   "kind": "standard",
+   "rate": "18",
+   "coverage": "partial",
+   "note": "Reduced or other rates may apply to some goods and services (see the PwC country summary).",
+   "verified_on": "2026-12-06"
+  },
+  {
+   "country": "JM",
+   "tax_name": "General consumption tax (GCT)",
+   "kind": "standard",
+   "rate": "15",
+   "coverage": "complete",
+   "note": "Standard rate as listed by PwC.",
+   "verified_on": "2026-12-06"
+  },
+  {
+   "country": "JO",
+   "tax_name": "Sales tax",
+   "kind": "standard",
+   "rate": "16",
+   "coverage": "partial",
+   "note": "Reduced or other rates may apply to some goods and services (see the PwC country summary).",
+   "verified_on": "2026-12-06"
+  },
+  {
+   "country": "KZ",
+   "tax_name": "VAT",
+   "kind": "standard",
+   "rate": "16",
+   "coverage": "complete",
+   "note": "Standard rate as listed by PwC.",
+   "verified_on": "2026-12-06"
+  },
+  {
+   "country": "KE",
+   "tax_name": "VAT",
+   "kind": "standard",
+   "rate": "16",
+   "coverage": "partial",
+   "note": "Reduced or other rates may apply to some goods and services (see the PwC country summary).",
+   "verified_on": "2026-12-06"
+  },
+  {
+   "country": "XK",
+   "tax_name": "VAT",
+   "kind": "standard",
+   "rate": "18",
+   "coverage": "partial",
+   "note": "Reduced or other rates may apply to some goods and services (see the PwC country summary).",
+   "verified_on": "2026-12-06"
+  },
+  {
+   "country": "KW",
+   "tax_name": "VAT / GST",
+   "kind": "none",
+   "rate": null,
+   "coverage": "partial",
+   "note": "No VAT or GST (PwC: not levied).",
+   "verified_on": "2026-12-06"
+  },
+  {
+   "country": "LA",
+   "tax_name": "VAT",
+   "kind": "standard",
+   "rate": "10",
+   "coverage": "complete",
+   "note": "Standard rate as listed by PwC.",
+   "verified_on": "2026-12-06"
+  },
+  {
+   "country": "LB",
+   "tax_name": "VAT",
+   "kind": "standard",
+   "rate": "11",
+   "coverage": "complete",
+   "note": "Standard rate as listed by PwC.",
+   "verified_on": "2026-12-06"
+  },
+  {
+   "country": "LR",
+   "tax_name": "GST",
+   "kind": "standard",
+   "rate": "13",
+   "coverage": "complete",
+   "note": "PwC: GST 13%, to be replaced by a 15% VAT from 1 January 2027.",
+   "verified_on": "2026-12-06",
+   "valid_until": "2026-12-31"
+  },
+  {
+   "country": "LY",
+   "tax_name": "VAT / GST",
+   "kind": "none",
+   "rate": null,
+   "coverage": "partial",
+   "note": "No VAT or GST (PwC: not levied).",
+   "verified_on": "2026-12-06"
+  },
+  {
+   "country": "MO",
+   "tax_name": "VAT / GST",
+   "kind": "none",
+   "rate": null,
+   "coverage": "partial",
+   "note": "No VAT or GST (PwC: not levied).",
+   "verified_on": "2026-12-06"
+  },
+  {
+   "country": "MG",
+   "tax_name": "VAT",
+   "kind": "standard",
+   "rate": "20",
+   "coverage": "complete",
+   "note": "Standard rate as listed by PwC.",
+   "verified_on": "2026-12-06"
+  },
+  {
+   "country": "MY",
+   "tax_name": "Sales tax",
+   "kind": "standard",
+   "rate": "10",
+   "coverage": "partial",
+   "note": "Sales tax on goods 10% (5% or 0% for some goods). Services are taxed separately with a service tax of 8%.",
+   "verified_on": "2026-12-06"
+  },
+  {
+   "country": "MR",
+   "tax_name": "VAT",
+   "kind": "standard",
+   "rate": "16",
+   "coverage": "complete",
+   "note": "Standard rate as listed by PwC.",
+   "verified_on": "2026-12-06"
+  },
+  {
+   "country": "MU",
+   "tax_name": "VAT",
+   "kind": "standard",
+   "rate": "15",
+   "coverage": "complete",
+   "note": "Standard rate as listed by PwC.",
+   "verified_on": "2026-12-06"
+  },
+  {
+   "country": "MD",
+   "tax_name": "VAT",
+   "kind": "standard",
+   "rate": "20",
+   "coverage": "partial",
+   "note": "Reduced or other rates may apply to some goods and services (see the PwC country summary).",
+   "verified_on": "2026-12-06"
+  },
+  {
+   "country": "MN",
+   "tax_name": "VAT",
+   "kind": "standard",
+   "rate": "10",
+   "coverage": "complete",
+   "note": "Standard rate as listed by PwC.",
+   "verified_on": "2026-12-06"
+  },
+  {
+   "country": "ME",
+   "tax_name": "VAT (PDV)",
+   "kind": "standard",
+   "rate": "21",
+   "coverage": "partial",
+   "note": "Reduced or other rates may apply to some goods and services (see the PwC country summary).",
+   "verified_on": "2026-12-06"
+  },
+  {
+   "country": "MA",
+   "tax_name": "VAT",
+   "kind": "standard",
+   "rate": "20",
+   "coverage": "partial",
+   "note": "Reduced or other rates may apply to some goods and services (see the PwC country summary).",
+   "verified_on": "2026-12-06"
+  },
+  {
+   "country": "MZ",
+   "tax_name": "VAT",
+   "kind": "standard",
+   "rate": "16",
+   "coverage": "complete",
+   "note": "Standard rate as listed by PwC.",
+   "verified_on": "2026-12-06"
+  },
+  {
+   "country": "MM",
+   "tax_name": "Commercial tax",
+   "kind": "standard",
+   "rate": "5",
+   "coverage": "partial",
+   "note": "Myanmar has no VAT; commercial tax general rate 5%, other rates for specific goods.",
+   "verified_on": "2026-12-06"
+  },
+  {
+   "country": "NC",
+   "tax_name": "General consumption tax (TGC)",
+   "kind": "standard",
+   "rate": "11",
+   "coverage": "partial",
+   "note": "Reduced or other rates may apply to some goods and services (see the PwC country summary).",
+   "verified_on": "2026-12-06"
+  },
+  {
+   "country": "NI",
+   "tax_name": "VAT (IVA)",
+   "kind": "standard",
+   "rate": "15",
+   "coverage": "complete",
+   "note": "Standard rate as listed by PwC.",
+   "verified_on": "2026-12-06"
+  },
+  {
+   "country": "NG",
+   "tax_name": "VAT",
+   "kind": "standard",
+   "rate": "7.5",
+   "coverage": "complete",
+   "note": "Standard rate as listed by PwC.",
+   "verified_on": "2026-12-06"
+  },
+  {
+   "country": "MK",
+   "tax_name": "VAT",
+   "kind": "standard",
+   "rate": "18",
+   "coverage": "partial",
+   "note": "Reduced or other rates may apply to some goods and services (see the PwC country summary).",
+   "verified_on": "2026-12-06"
+  },
+  {
+   "country": "OM",
+   "tax_name": "VAT",
+   "kind": "standard",
+   "rate": "5",
+   "coverage": "complete",
+   "note": "Subject to specific exemptions and zero ratings under the Oman VAT Law.",
+   "verified_on": "2026-12-06"
+  },
+  {
+   "country": "PK",
+   "tax_name": "Sales tax",
+   "kind": "standard",
+   "rate": "18",
+   "coverage": "partial",
+   "note": "18% on goods (federal). Services are taxed by the provinces at about 15%-16%.",
+   "verified_on": "2026-12-06"
+  },
+  {
+   "country": "PS",
+   "tax_name": "VAT",
+   "kind": "standard",
+   "rate": "16",
+   "coverage": "complete",
+   "note": "Standard rate as listed by PwC.",
+   "verified_on": "2026-12-06"
+  },
+  {
+   "country": "PG",
+   "tax_name": "GST",
+   "kind": "standard",
+   "rate": "10",
+   "coverage": "complete",
+   "note": "Standard rate as listed by PwC.",
+   "verified_on": "2026-12-06"
+  },
+  {
+   "country": "PY",
+   "tax_name": "VAT (IVA)",
+   "kind": "standard",
+   "rate": "10",
+   "coverage": "partial",
+   "note": "5% for sale and rent of real estate, some medicines and agricultural products.",
+   "verified_on": "2026-12-06"
+  },
+  {
+   "country": "PE",
+   "tax_name": "VAT (IGV)",
+   "kind": "standard",
+   "rate": "18",
+   "coverage": "complete",
+   "note": "Standard rate as listed by PwC.",
+   "verified_on": "2026-12-06"
+  },
+  {
+   "country": "PR",
+   "tax_name": "Sales and use tax (IVU)",
+   "kind": "standard",
+   "rate": "11.5",
+   "coverage": "partial",
+   "note": "11.5% for goods and certain services; 4% for business-to-business and designated services.",
+   "verified_on": "2026-12-06"
+  },
+  {
+   "country": "QA",
+   "tax_name": "VAT / GST",
+   "kind": "none",
+   "rate": null,
+   "coverage": "partial",
+   "note": "No VAT or GST (PwC: not levied).",
+   "verified_on": "2026-12-06"
+  },
+  {
+   "country": "RS",
+   "tax_name": "VAT (PDV)",
+   "kind": "standard",
+   "rate": "20",
+   "coverage": "partial",
+   "note": "Reduced or other rates may apply to some goods and services (see the PwC country summary).",
+   "verified_on": "2026-12-06"
+  },
+  {
+   "country": "RW",
+   "tax_name": "VAT",
+   "kind": "standard",
+   "rate": "18",
+   "coverage": "complete",
+   "note": "Standard rate as listed by PwC.",
+   "verified_on": "2026-12-06"
+  },
+  {
+   "country": "LC",
+   "tax_name": "VAT",
+   "kind": "standard",
+   "rate": "12.5",
+   "coverage": "complete",
+   "note": "Standard rate as listed by PwC.",
+   "verified_on": "2026-12-06"
+  },
+  {
+   "country": "SA",
+   "tax_name": "VAT",
+   "kind": "standard",
+   "rate": "15",
+   "coverage": "complete",
+   "note": "Standard rate as listed by PwC.",
+   "verified_on": "2026-12-06"
+  },
+  {
+   "country": "SN",
+   "tax_name": "VAT",
+   "kind": "standard",
+   "rate": "18",
+   "coverage": "complete",
+   "note": "Standard rate as listed by PwC.",
+   "verified_on": "2026-12-06"
+  },
+  {
+   "country": "TW",
+   "tax_name": "Business tax (VAT)",
+   "kind": "standard",
+   "rate": "5",
+   "coverage": "partial",
+   "note": "5% for general industries; special rates for some sectors.",
+   "verified_on": "2026-12-06"
+  },
+  {
+   "country": "TZ",
+   "tax_name": "VAT",
+   "kind": "standard",
+   "rate": "18",
+   "coverage": "partial",
+   "note": "Mainland 18%. Zanzibar 15% for most supplies.",
+   "verified_on": "2026-12-06"
+  },
+  {
+   "country": "TT",
+   "tax_name": "VAT",
+   "kind": "standard",
+   "rate": "12.5",
+   "coverage": "complete",
+   "note": "Standard rate as listed by PwC.",
+   "verified_on": "2026-12-06"
+  },
+  {
+   "country": "TN",
+   "tax_name": "VAT",
+   "kind": "standard",
+   "rate": "19",
+   "coverage": "partial",
+   "note": "Reduced or other rates may apply to some goods and services (see the PwC country summary).",
+   "verified_on": "2026-12-06"
+  },
+  {
+   "country": "UG",
+   "tax_name": "VAT",
+   "kind": "standard",
+   "rate": "18",
+   "coverage": "complete",
+   "note": "Standard rate as listed by PwC.",
+   "verified_on": "2026-12-06"
+  },
+  {
+   "country": "UA",
+   "tax_name": "VAT",
+   "kind": "standard",
+   "rate": "20",
+   "coverage": "partial",
+   "note": "Reduced or other rates may apply to some goods and services (see the PwC country summary).",
+   "verified_on": "2026-12-06"
+  },
+  {
+   "country": "AE",
+   "tax_name": "VAT",
+   "kind": "standard",
+   "rate": "5",
+   "coverage": "complete",
+   "note": "Standard rate as listed by PwC.",
+   "verified_on": "2026-12-06"
+  },
+  {
+   "country": "UY",
+   "tax_name": "VAT (IVA)",
+   "kind": "standard",
+   "rate": "22",
+   "coverage": "partial",
+   "note": "Reduced 10% rate applies to certain goods and services.",
+   "verified_on": "2026-12-06"
+  },
+  {
+   "country": "UZ",
+   "tax_name": "VAT",
+   "kind": "standard",
+   "rate": "12",
+   "coverage": "complete",
+   "note": "Standard rate as listed by PwC.",
+   "verified_on": "2026-12-06"
+  },
+  {
+   "country": "VE",
+   "tax_name": "VAT (IVA)",
+   "kind": "standard",
+   "rate": "16",
+   "coverage": "partial",
+   "note": "Reduced or other rates may apply to some goods and services (see the PwC country summary).",
+   "verified_on": "2026-12-06"
+  },
+  {
+   "country": "VN",
+   "tax_name": "VAT",
+   "kind": "standard",
+   "rate": "10",
+   "coverage": "partial",
+   "note": "Reduced or other rates may apply to some goods and services (see the PwC country summary).",
+   "verified_on": "2026-12-06"
+  },
+  {
+   "country": "ZM",
+   "tax_name": "VAT",
+   "kind": "standard",
+   "rate": "16",
+   "coverage": "complete",
+   "note": "Standard rate as listed by PwC.",
+   "verified_on": "2026-12-06"
+  }
+ ]
+}

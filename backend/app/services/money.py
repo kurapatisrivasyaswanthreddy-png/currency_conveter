@@ -29,6 +29,12 @@ def minor_units(currency: str) -> tuple[int, bool]:
     """Return (decimal places, whether the value came from the ISO 4217 table)."""
     if currency in ISO_4217_MINOR_UNITS:
         return ISO_4217_MINOR_UNITS[currency], True
+    # Every other currency: the minor units published in the SIX ISO 4217 list (country snapshot).
+    from app.services.countries import iso_minor_units  # local import avoids a cycle
+
+    places = iso_minor_units().get(currency)
+    if places is not None:
+        return places, True
     return DEFAULT_MINOR_UNITS, False
 
 

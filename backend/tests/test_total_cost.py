@@ -98,17 +98,17 @@ def test_manual_rate_is_ignored_when_verified_rate_exists(client):
 
 # --------------------------------------------------------- no verified source
 def test_country_without_any_source_has_no_invented_tax(client):
-    # Montenegro uses EUR but is not an EU member and has no stored rule.
-    body = post(client, to_country="ME").json()
+    # San Marino uses EUR but is not an EU member and has no stored or reference rule.
+    body = post(client, to_country="SM").json()
     assert body["tax"]["status"] == "unavailable"
     assert body["tax"]["tax_amount"] is None
-    assert "no verified tax-rate source for Montenegro" in body["tax"]["reason"]
+    assert "no tax-rate source for San Marino" in body["tax"]["reason"]
     assert body["total"]["includes_tax"] is False
     assert body["total"]["amount"] == body["conversion"]["converted_amount"]
 
 
 def test_user_entered_rate_when_no_source(client):
-    body = post(client, to_country="ME", manual_tax_rate="21").json()
+    body = post(client, to_country="SM", manual_tax_rate="21").json()
     tax = body["tax"]
     # MOCK: 100 USD x 0.9 = 90.00 EUR; 21% = 18.90
     assert tax["status"] == "user_entered"
@@ -268,8 +268,67 @@ def test_unknown_country(client):
     assert r.json()["error"]["code"] == "invalid_request"
 
 
-def test_country_without_exchange_rate(client):
-    r = post(client, to_country="NG")  # NGN not in the mock rate source
+# ------------------------------------- market rates, PwC reference, no-conversion
+def test_market_rate_and_reference_tax(client):
+    body = post(client, to_country="NG").json()
+    c = body["conversion"]
+    # MOCK market rate: 100 USD x 1500.5 = 150050.00 NGN; PwC reference 7.5% = 11253.75
+    assert c["rate_kind"] == "market"
+    assert c["converted_amount"] == "150050.00"
+    assert "currency-api" in c["source"]["name"]
+    assert any("does not publish" in n for n in c["notes"])
+    tax = body["tax"]
+    assert tax["status"] == "reference"
+    assert tax["source_type"] == "reference"
+    assert tax["rate"] == "7.5"
+    assert tax["tax_amount"] == "11253.75"
+    assert "pwc.com" in tax["source"]["url"]
+    assert body["total"]["amount"] == "161303.75"
+    assert body["converted"] is True
+
+
+def test_user_rate_replaces_reference_rate(client):
+    tax = post(client, to_country="NG", manual_tax_rate="10").json()["tax"]
+    assert tax["status"] == "user_entered"
+    assert tax["tax_amount"] == "15005.00"
+    assert "replaced the PwC reference rate (7.5%)" in tax["reason"]
+
+
+def test_no_exchange_rate_still_applies_destination_tax(client):
+    # Ghana (GHS) has no ECB or (MOCK) market rate, but a PwC reference rate of 15%.
+    body = post(client, to_country="GH").json()
+    assert body["converted"] is False
+    assert body["conversion"]["to_currency"] == "USD"
+    assert "was not converted" in body["conversion"]["notes"][0]
+    assert body["tax"]["status"] == "reference"
+    assert body["tax"]["tax_amount"] == "15.00"
+    assert body["total"] == {
+        "amount": "115.00", "currency": "USD", "includes_tax": True,
+        "formula": "Total = C + T", "calculation": "100 + 15 = 115",
+    }
+
+
+def test_market_source_down_falls_back_to_no_conversion(make_client):
+    from tests.conftest import MARKET_HOST
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.host == MARKET_HOST:
+            raise httpx.ConnectError("simulated", request=request)
+        return default_handler(request)
+
+    body = post(make_client(handler), to_country="NG").json()
+    assert body["converted"] is False
+    assert body["tax"]["tax_amount"] == "7.50"  # 7.5% of 100 USD
+
+
+def test_market_rate_unavailable_for_old_date(client):
+    r = post(client, to_country="NG", date="2020-01-02")
+    assert r.status_code == 404
+    assert "2024-03-02" in r.json()["error"]["message"]
+
+
+def test_from_country_without_any_rate_is_rejected(client):
+    r = post(client, from_country="GH", to_country="DE")
     assert r.status_code == 400
     assert "No exchange-rate source" in r.json()["error"]["message"]
 
@@ -290,7 +349,23 @@ def test_countries_report_tax_coverage(client):
     assert by_code["DE"]["tax_source"] == "eu_tedb"
     assert by_code["IN"]["tax_source"] == "official_rule"
     assert by_code["US"]["tax_source"] == "no_national_tax"
-    assert by_code["ME"]["tax_source"] is None
+    assert by_code["SM"]["tax_source"] is None
+    assert by_code["ME"]["tax_source"] == "reference"
     assert by_code["HK"]["tax_source"] == "no_national_tax"
     assert by_code["MC"]["tax_source"] == "official_rule"
     assert body["tax_verified_count"] == 27 + 30
+    assert body["tax_reference_count"] > 70
+    # NGN has no ECB rate but a (MOCK) market rate; USD stays on the ECB source.
+    assert by_code["NG"]["rate_source"] == "market"
+    assert by_code["NG"]["rate_available"] is True
+    assert by_code["US"]["rate_source"] == "ecb"
+    assert by_code["GH"]["rate_available"] is False
+
+
+def test_minor_units_come_from_iso_list_for_all_currencies():
+    from app.services.money import minor_units
+
+    assert minor_units("VND") == (0, True)  # SIX ISO 4217: 0 decimals
+    assert minor_units("KWD") == (3, True)
+    assert minor_units("KES") == (2, True)
+    assert minor_units("XYZ") == (2, False)  # unknown: assumed and flagged

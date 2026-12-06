@@ -64,11 +64,11 @@ def test_countries_list(client):
 
 
 def test_country_without_rate_source_is_flagged(client):
-    # The mock provider supports EUR, GBP, INR, JPY, USD only; NGN is not covered.
-    nigeria = _country(client.get("/api/countries").json(), "NG")
-    assert nigeria["rate_available"] is False
-    assert nigeria["rate_currency"] is None
-    assert "NGN" in nigeria["note"]
+    # Mock ECB: EUR, GBP, INR, JPY, USD; mock market adds NGN, KES. Ghana (GHS) is in neither.
+    ghana = _country(client.get("/api/countries").json(), "GH")
+    assert ghana["rate_available"] is False
+    assert ghana["rate_currency"] is None
+    assert "GHS" in ghana["note"]
 
 
 def test_country_with_two_currencies_uses_supported_one(client):

@@ -28,27 +28,45 @@ class TaxRule:
     source_url: str
     verified_on: date
     valid_until: date | None = None  # for temporary rates (e.g. Thailand's reduced 7%)
+    tier: str = "official"  # "official" (government source) | "reference" (PwC compilation)
+
+
+REFERENCE_FILE = DATA_FILE.with_name("tax_reference.json")
+REFERENCE_SOURCE_NAME = "PwC Worldwide Tax Summaries: VAT rates (professional reference)"
+REFERENCE_SOURCE_URL = "https://taxsummaries.pwc.com/quick-charts/value-added-tax-vat-rates"
 
 
 @lru_cache
 def _load() -> tuple[dict[str, TaxRule], int]:
+    """Official rules, plus PwC reference rules for countries with no official rule.
+
+    An official rule always wins over a reference rule for the same country.
+    """
     raw = json.loads(DATA_FILE.read_text(encoding="utf-8"))
     rules: dict[str, TaxRule] = {}
+    if REFERENCE_FILE.exists():
+        for r in json.loads(REFERENCE_FILE.read_text(encoding="utf-8"))["rules"]:
+            rules[r["country"]] = _rule(r, tier="reference")
     for r in raw["rules"]:
-        rules[r["country"]] = TaxRule(
-            country=r["country"],
-            tax_name=r["tax_name"],
-            kind=r["kind"],
-            rate=Decimal(r["rate"]) if r["rate"] is not None else None,
-            effective_from=date.fromisoformat(r["effective_from"]) if r["effective_from"] else None,
-            coverage=r["coverage"],
-            note=r["note"],
-            source_name=r["source_name"],
-            source_url=r["source_url"],
-            verified_on=date.fromisoformat(r["verified_on"]),
-            valid_until=date.fromisoformat(r["valid_until"]) if r.get("valid_until") else None,
-        )
+        rules[r["country"]] = _rule(r, tier="official")
     return rules, int(raw["meta"]["review_after_days"])
+
+
+def _rule(r: dict, tier: str) -> TaxRule:
+    return TaxRule(
+        country=r["country"],
+        tax_name=r["tax_name"],
+        kind=r["kind"],
+        rate=Decimal(r["rate"]) if r.get("rate") is not None else None,
+        effective_from=date.fromisoformat(r["effective_from"]) if r.get("effective_from") else None,
+        coverage=r.get("coverage", "partial"),
+        note=r.get("note", ""),
+        source_name=r.get("source_name", REFERENCE_SOURCE_NAME),
+        source_url=r.get("source_url", REFERENCE_SOURCE_URL),
+        verified_on=date.fromisoformat(r["verified_on"]),
+        valid_until=date.fromisoformat(r["valid_until"]) if r.get("valid_until") else None,
+        tier=tier,
+    )
 
 
 def get_rule(country: str) -> TaxRule | None:
@@ -64,5 +82,5 @@ def is_stale(rule: TaxRule, today: date) -> bool:
     return (today - rule.verified_on).days > review_after_days()
 
 
-def standard_rule_count() -> int:
-    return sum(1 for r in _load()[0].values() if r.kind == "standard")
+def standard_rule_count(tier: str = "official") -> int:
+    return sum(1 for r in _load()[0].values() if r.kind == "standard" and r.tier == tier)

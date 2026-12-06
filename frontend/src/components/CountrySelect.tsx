@@ -10,6 +10,8 @@ interface Props {
   countries: Country[];
   onChange: (code: string) => void;
   disabled?: boolean;
+  /** Let the user pick countries without an exchange rate (To country: tax is applied unconverted). */
+  allowWithoutRate?: boolean;
 }
 
 /** Small label showing whether GlobeTax has a verified destination-tax source for the country. */
@@ -21,6 +23,16 @@ function TaxBadge({ source }: { source: Country["tax_source"] }) {
         className="shrink-0 rounded bg-teal-50 px-1.5 text-[10px] font-medium text-teal-700 ring-1 ring-teal-200"
       >
         tax ✓
+      </span>
+    );
+  }
+  if (source === "reference") {
+    return (
+      <span
+        title="Reference tax rate from PwC Worldwide Tax Summaries (not a government source)"
+        className="shrink-0 rounded bg-sky-50 px-1.5 text-[10px] font-medium text-sky-700 ring-1 ring-sky-200"
+      >
+        tax ref
       </span>
     );
   }
@@ -39,10 +51,11 @@ function TaxBadge({ source }: { source: Country["tax_source"] }) {
 
 /**
  * Searchable country picker. Search by country name, country code or currency code.
- * Countries whose currency has no rate source yet are listed but cannot be picked.
+ * Countries whose currency has no rate source are listed; they can be picked only with `allowWithoutRate`.
  * Keyboard: Enter/↓ opens, type to filter, ↑/↓ to move, Enter to pick, Esc to close.
  */
-export function CountrySelect({ label, value, countries, onChange, disabled }: Props) {
+export function CountrySelect({ label, value, countries, onChange, disabled, allowWithoutRate }: Props) {
+  const selectable = (c: Country) => c.rate_available || !!allowWithoutRate;
   const id = useId();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -71,7 +84,7 @@ export function CountrySelect({ label, value, countries, onChange, disabled }: P
 
   const nextEnabled = (from: number, step: 1 | -1) => {
     for (let i = from + step; i >= 0 && i < filtered.length; i += step) {
-      if (filtered[i].rate_available) return i;
+      if (selectable(filtered[i])) return i;
     }
     return from;
   };
@@ -100,7 +113,7 @@ export function CountrySelect({ label, value, countries, onChange, disabled }: P
   }, [active, open]);
 
   const choose = (country: Country) => {
-    if (!country.rate_available) return;
+    if (!selectable(country)) return;
     onChange(country.code);
     setOpen(false);
     buttonRef.current?.focus();
@@ -161,6 +174,12 @@ export function CountrySelect({ label, value, countries, onChange, disabled }: P
               <TaxBadge source={selected.tax_source} />
             </span>
           )}
+          {selected && !selected.rate_currency && (
+            <span className="flex items-center gap-1.5 truncate text-xs text-slate-500">
+              {selected.currencies.map((c) => c.code).join(", ")} · no exchange rate
+              <TaxBadge source={selected.tax_source} />
+            </span>
+          )}
         </span>
         <ChevronDown className={`size-4 shrink-0 text-slate-500 transition-transform ${open ? "rotate-180" : ""}`} aria-hidden />
       </button>
@@ -201,20 +220,20 @@ export function CountrySelect({ label, value, countries, onChange, disabled }: P
                   data-index={i}
                   role="option"
                   aria-selected={isSelected}
-                  aria-disabled={!c.rate_available}
+                  aria-disabled={!selectable(c)}
                   title={c.note ?? undefined}
-                  onPointerEnter={() => c.rate_available && setActive(i)}
+                  onPointerEnter={() => selectable(c) && setActive(i)}
                   onClick={() => choose(c)}
                   className={`flex items-center gap-3 px-3 py-2 text-sm ${
-                    c.rate_available ? "cursor-pointer" : "cursor-not-allowed opacity-50"
-                  } ${i === active && c.rate_available ? "bg-blue-50" : ""}`}
+                    selectable(c) ? "cursor-pointer" : "cursor-not-allowed opacity-50"
+                  } ${i === active && selectable(c) ? "bg-blue-50" : ""}`}
                 >
                   <Flag code={c.code} />
                   <span className="min-w-0 flex-1 truncate text-slate-800">{c.name}</span>
                   <span className="font-mono text-xs text-slate-500">
                     {c.rate_available ? c.rate_currency : codes}
                   </span>
-                  {c.rate_available && <TaxBadge source={c.tax_source} />}
+                  {(c.rate_available || allowWithoutRate) && <TaxBadge source={c.tax_source} />}
                   {!c.rate_available && <span className="rounded bg-slate-100 px-1.5 text-[10px] text-slate-500">no rate</span>}
                   {isSelected && <Check className="size-4 text-teal-600" aria-hidden />}
                 </li>

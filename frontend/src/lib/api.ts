@@ -34,7 +34,8 @@ export interface Country {
   currencies: { code: string; name: string; minor_units: number | null }[];
   rate_currency: string | null;
   rate_available: boolean;
-  tax_source: "eu_tedb" | "official_rule" | "no_national_tax" | null;
+  rate_source: "ecb" | "market" | null;
+  tax_source: "eu_tedb" | "official_rule" | "reference" | "no_national_tax" | null;
   note: string | null;
 }
 
@@ -42,6 +43,8 @@ export interface CountriesResponse {
   count: number;
   available_count: number;
   tax_verified_count: number;
+  tax_reference_count: number;
+  market_rate_count: number;
   countries: Country[];
   sources: { name: string; url: string; published: string | null; version: string | null }[];
   data_generated_at: string;
@@ -76,6 +79,7 @@ export interface ConversionResponse {
   rate_date: string | null;
   retrieved_at: string;
   source: SourceInfo;
+  rate_kind: "central_bank_reference" | "market" | "same_currency";
   notes: string[];
 }
 
@@ -93,7 +97,7 @@ export interface CountryRef {
 }
 
 export interface TaxBlock {
-  status: "verified" | "user_entered" | "unavailable";
+  status: "verified" | "reference" | "user_entered" | "unavailable";
   tax_name: string;
   country: CountryRef;
   rate: string | null;
@@ -109,7 +113,7 @@ export interface TaxBlock {
   retrieved_at: string | null;
   source: SourceInfo | null;
   /** live_api: EU TEDB; official_rule: stored rule from an official publication; user: typed by the user */
-  source_type: "live_api" | "official_rule" | "user" | null;
+  source_type: "live_api" | "official_rule" | "reference" | "user" | null;
   effective_from: string | null;
   verified_on: string | null;
   valid_until: string | null;
@@ -126,6 +130,7 @@ export interface TotalCostResponse {
   from_country: CountryRef;
   to_country: CountryRef;
   conversion: ConversionResponse;
+  converted: boolean;
   tax: TaxBlock;
   total: { amount: string; currency: string; includes_tax: boolean; formula: string; calculation: string };
   assumptions: string[];

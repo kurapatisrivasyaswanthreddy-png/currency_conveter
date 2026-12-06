@@ -15,7 +15,7 @@ from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, Request
 
-from app.api.deps import get_frankfurter
+from app.api.deps import get_frankfurter, get_market
 from app.core.errors import GlobeTaxError, InvalidRequestError
 from app.schemas.currency import SourceInfo
 from app.schemas.total_cost import (
@@ -26,9 +26,10 @@ from app.schemas.total_cost import (
     TotalCostResponse,
 )
 from app.services import eu_vat, tax_rules
-from app.services.conversion import perform_conversion, plain
+from app.services.conversion import perform_conversion, plain, supported_currencies
 from app.services.countries import load_country_data, pick_rate_currency
 from app.services.frankfurter import FrankfurterClient
+from app.services.market_rates import MarketRatesClient
 from app.tax_engine.vat import calculate_vat, explain_tax, explain_total
 
 router = APIRouter(tags=["Total cost"])
@@ -51,13 +52,21 @@ def get_tedb(request: Request) -> eu_vat.TedbClient:
     return request.app.state.tedb
 
 
-def _resolve_country(code: str, field: str, supported: set[str]) -> tuple[CountryRef, str]:
+def _resolve_country(
+    code: str, field: str, ecb: set[str], market_only: set[str], required: bool = True
+) -> tuple[CountryRef, str | None]:
+    """Country + the currency used for conversion (ECB-covered first, then market-covered).
+
+    Returns currency None when no source has a rate and `required` is False.
+    """
     code = code.strip().upper()
     match = next((c for c in load_country_data()["countries"] if c["code"] == code), None)
     if match is None:
         raise InvalidRequestError(f"Unknown country code '{code}' for {field}.", details={"field": field})
-    currency = pick_rate_currency(match["currencies"], supported)
-    if currency is None:
+    currency = pick_rate_currency(match["currencies"], ecb) or pick_rate_currency(
+        match["currencies"], market_only
+    )
+    if currency is None and required:
         codes = ", ".join(c["code"] for c in match["currencies"])
         raise InvalidRequestError(
             f"No exchange-rate source yet for {match['name']} ({codes}).", details={"field": field}
@@ -73,14 +82,24 @@ def _resolve_country(code: str, field: str, supported: set[str]) -> tuple[Countr
 async def calculate_total_cost(
     body: TotalCostRequest,
     fx: FrankfurterClient = Depends(get_frankfurter),
+    market: MarketRatesClient = Depends(get_market),
     tedb: eu_vat.TedbClient = Depends(get_tedb),
 ) -> TotalCostResponse:
-    supported_map, _ = await fx.get_currencies()
-    supported = set(supported_map)
-    from_ref, src = _resolve_country(body.from_country, "from_country", supported)
-    to_ref, dst = _resolve_country(body.to_country, "to_country", supported)
+    ecb, market_only = await supported_currencies(fx, market)
+    from_ref, src = _resolve_country(body.from_country, "from_country", ecb, market_only)
+    to_ref, dst = _resolve_country(body.to_country, "to_country", ecb, market_only, required=False)
 
-    conversion = await perform_conversion(fx, src, dst, body.amount, body.date)
+    converted = dst is not None
+    if not converted:
+        # No exchange rate for the destination currency: still apply its tax, in the original currency.
+        dst = src
+    conversion = await perform_conversion(fx, src, dst, body.amount, body.date, market)  # type: ignore[arg-type]
+    if not converted:
+        conversion.notes.insert(
+            0,
+            f"No exchange-rate source has a rate for {to_ref.name}'s currency, so the amount was not "
+            f"converted. {to_ref.name}'s tax is applied to the original amount in {src}.",
+        )
     base = conversion.converted_amount
     situation_on = body.date or datetime.now(timezone.utc).date()
 
@@ -108,6 +127,7 @@ async def calculate_total_cost(
         from_country=from_ref,
         to_country=to_ref,
         conversion=conversion,
+        converted=converted,
         tax=tax,
         total=total,
         assumptions=ASSUMPTIONS,
@@ -160,12 +180,19 @@ async def _tax_block(tedb, to_ref, currency, base, situation_on, body) -> TaxBlo
         # e.g. US (no national tax): the user may still enter their state/local sales-tax rate.
         if block.status == "unavailable" and body.manual_tax_rate is not None:
             return _user_entered(body, base, common, extra_reason=block.reason or "")
+        # A PwC reference rate is not government-verified, so a rate the user types replaces it.
+        if block.status == "reference" and body.manual_tax_rate is not None:
+            return _user_entered(
+                body, base, common,
+                extra_reason=f"You replaced the PwC reference rate ({plain(rule.rate)}%) with your own rate.",
+            )
         return block
 
     reason = (
-        f"GlobeTax has no verified tax-rate source for {to_ref.name} yet. "
+        f"GlobeTax has no tax-rate source for {to_ref.name} yet. "
         "Verified rates: 27 EU countries (live, European Commission) and "
-        f"{tax_rules.standard_rule_count()} other countries (official publications)."
+        f"{tax_rules.standard_rule_count()} other countries (official publications); "
+        f"reference rates (PwC) for {tax_rules.standard_rule_count('reference')} more."
     )
     if body.manual_tax_rate is not None:
         return _user_entered(body, base, common, extra_reason=reason)
@@ -176,15 +203,21 @@ async def _tax_block(tedb, to_ref, currency, base, situation_on, body) -> TaxBlo
 
 
 def _from_rule(rule: tax_rules.TaxRule, base, currency, situation_on, common) -> TaxBlock:
-    """Build the tax block from a stored, source-backed national rule."""
+    """Build the tax block from a stored, source-backed national rule (official or PwC reference)."""
+    official = rule.tier == "official"
     source = SourceInfo(
         name=rule.source_name,
         url=rule.source_url,
-        description=f"Official publication, checked by GlobeTax on {rule.verified_on.isoformat()}.",
+        description=(
+            f"Official publication, checked by GlobeTax on {rule.verified_on.isoformat()}."
+            if official
+            else f"Professional reference (PwC), not a government source; retrieved by GlobeTax on "
+            f"{rule.verified_on.isoformat()}."
+        ),
     )
     meta = dict(
         source=source,
-        source_type="official_rule",
+        source_type="official_rule" if official else "reference",
         effective_from=rule.effective_from,
         verified_on=rule.verified_on,
         valid_until=rule.valid_until,
@@ -221,7 +254,7 @@ def _from_rule(rule: tax_rules.TaxRule, base, currency, situation_on, common) ->
 
     result = calculate_vat(base, rule.rate, currency)
     return TaxBlock(
-        status="verified",
+        status="verified" if official else "reference",
         tax_name=rule.tax_name,
         rate=rule.rate,
         rate_type="standard",

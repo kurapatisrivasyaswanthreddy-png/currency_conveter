@@ -27,6 +27,13 @@ class Settings(BaseSettings):
     # The currency list changes rarely, so it is cached in memory for this long.
     currency_cache_ttl_seconds: int = 3600
 
+    # Fallback market rates for currencies the ECB does not publish (currency-api, no key).
+    # Comma-separated mirrors, tried in order. {tag} = "latest" or YYYY-MM-DD, {base} = e.g. usd
+    market_rates_urls: str = (
+        "https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@{tag}/v1/currencies/{base}.json,"
+        "https://{tag}.currency-api.pages.dev/v1/currencies/{base}.json"
+    )
+
     # EU VAT rates (European Commission TEDB SOAP service, official, no key)
     tedb_url: str = "https://ec.europa.eu/taxation_customs/tedb/ws/"
     tedb_timeout_seconds: float = 20.0

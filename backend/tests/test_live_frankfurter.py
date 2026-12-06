@@ -68,3 +68,24 @@ def test_live_total_cost_with_eu_vat(live_client):
 def test_live_invalid_currency(live_client):
     r = live_client.get("/api/convert", params={"from": "USD", "to": "ZZZ", "amount": "1"})
     assert r.status_code == 400
+
+
+def test_live_market_rate_with_reference_tax(live_client):
+    """Nigeria: NGN comes from the market-rate fallback, VAT from the PwC reference table."""
+    r = live_client.post(
+        "/api/total-cost/calculate", json={"amount": "100", "from_country": "US", "to_country": "NG"}
+    )
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert body["converted"] is True
+    assert body["conversion"]["rate_kind"] == "market"
+    assert body["tax"]["status"] == "reference"
+    c = Decimal(body["conversion"]["converted_amount"])
+    t = Decimal(body["tax"]["tax_amount"])
+    assert Decimal(body["total"]["amount"]) == c + t
+
+
+def test_live_countries_coverage(live_client):
+    body = live_client.get("/api/countries").json()
+    assert body["available_count"] > 200
+    assert body["market_rate_count"] > 50

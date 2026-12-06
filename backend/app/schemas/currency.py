@@ -57,10 +57,13 @@ class Country(BaseModel):
         description="Currency GlobeTax converts with; null if the rate source does not cover it"
     )
     rate_available: bool
+    rate_source: str | None = Field(
+        default=None, description="ecb (central-bank reference rate), market (fallback) or null"
+    )
     tax_source: str | None = Field(
         default=None,
         description="eu_tedb (live EU API), official_rule (stored rule from an official source), "
-        "no_national_tax, or null (no verified source)",
+        "reference (professional reference, PwC), no_national_tax, or null (no source)",
     )
     note: str | None = None
 
@@ -76,6 +79,8 @@ class CountriesResponse(BaseModel):
     count: int
     available_count: int
     tax_verified_count: int
+    tax_reference_count: int = 0
+    market_rate_count: int = 0
     countries: list[Country]
     sources: list[DataSourceRef]
     data_generated_at: str
@@ -120,4 +125,8 @@ class ConversionResponse(BaseModel):
     )
     retrieved_at: datetime
     source: SourceInfo
+    rate_kind: str = Field(
+        default="central_bank_reference",
+        description="central_bank_reference (ECB via Frankfurter), market (currency-api fallback) or same_currency",
+    )
     notes: list[str] = Field(default_factory=list)

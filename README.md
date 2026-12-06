@@ -20,6 +20,9 @@ It is built in phases. **Phase 1 (current): real-time currency converter.**
 | Verified VAT for the 27 EU countries, **live from the European Commission (TEDB)** | ✅ |
 | Destination tax for 30 more countries (UK, India, Japan, Canada, Australia, Türkiye, Thailand, …) from **official government sources**, with source link, in-force date and check date | ✅ |
 | "tax ✓" / "no VAT" badges in the country picker; result shows the country name with the tax and total | ✅ |
+| All 246 countries convertible: ECB rates first, market-rate fallback (labelled) for other currencies | ✅ |
+| Reference tax rates (PwC) for 80 more countries, labelled "reference" (not verified), user can override | ✅ |
+| No exchange rate at all: destination tax still applied to the original amount | ✅ |
 | Other countries: tax marked "unavailable", or a rate the user types (labelled unverified) | ✅ |
 | 246 countries with flags; currency per country from ISO 4217 (SIX Group) | ✅ |
 | Countries whose currency has no rate source are shown as "no rate" (never guessed) | ✅ |
@@ -358,7 +361,9 @@ The running application never uses them; it always calls the real API.
 | [Frankfurter](https://frankfurter.dev/) (`api.frankfurter.dev/v1`) | Exchange rates, currency list | About 30 currencies (ECB reference set) | Once per working day, around 16:00 CET | Free, no API key. Reference rates, not retail/bank rates. |
 | ISO 4217 List One ([SIX Group](https://www.six-group.com/en/products-services/financial-information/data-standards.html)), published 2026-09-17 | Which currency each country uses | 246 countries and territories | Updated by SIX when currencies change | Snapshot in `backend/app/data/country_currencies.json`, with source and generation date inside. |
 | ISO 3166-1 via [pycountry](https://pypi.org/project/pycountry/) 26.2.16 | Country codes (for flags) and display names | All ISO countries | Package releases | Used only when building the snapshot. |
-| ISO 4217 minor units (SIX Group) | Decimal places per currency for rounding | Frankfurter's currencies | Changes rarely | Table in `backend/app/services/money.py`. Unknown codes fall back to 2 decimals and are flagged. |
+| ISO 4217 minor units (SIX Group) | Decimal places per currency for rounding | All ISO currencies | Changes rarely | Table in `backend/app/services/money.py`, then the SIX values in the country snapshot. Unknown codes fall back to 2 decimals and are flagged. |
+| [currency-api](https://github.com/fawazahmed0/exchange-api) (market rates) | Exchange rates for currencies the ECB does not publish | ~300 currencies | Daily | Free, no key. Fallback only; labelled "market rate" in results. |
+| [PwC Worldwide Tax Summaries](https://taxsummaries.pwc.com/quick-charts/value-added-tax-vat-rates) | Standard VAT/GST rate (reference) | 146 jurisdictions; used for 80 + 9 with none | Retrieved 2026-12-06 | Professional reference, not a government source. Status "reference", never "verified". |
 | [European Commission TEDB](https://ec.europa.eu/taxation_customs/tedb/) VAT retrieval web service | Standard VAT rate of the destination country, reduced rates (info), record date | 27 EU member states | Live on every request (cached 6 h) | Official, free, no key. SOAP/XML at `https://ec.europa.eu/taxation_customs/tedb/ws/`. Greece is "EL". Regional/import entries (e.g. Canary Islands) are not used as the main rate. |
 | [country-flag-icons](https://www.npmjs.com/package/country-flag-icons) (MIT) | Flag images | ~265 flags | Package releases | Bundled offline, no external requests. |
 
@@ -368,10 +373,21 @@ python scripts/build_country_data.py
 ```
 It downloads the latest ISO 4217 list from SIX and prints anything it could not match.
 
-**Why some countries show "no rate":** the country data covers 246 countries, but
-Frankfurter publishes rates for only ~30 currencies. Today 105 countries can be converted
-(including the eurozone and other countries that use USD, EUR, INR and so on). The rest are shown but
-cannot be selected, so GlobeTax never makes up a rate.
+**Which exchange rate is used:**
+
+1. **ECB reference rate (Frankfurter)** whenever both currencies have one (~30 currencies,
+   105 countries). Official central-bank rates.
+2. **Market rate fallback ([currency-api](https://github.com/fawazahmed0/exchange-api))** for
+   currencies the ECB does not publish (e.g. NGN, KES, AED, SAR, VND). Free, no key, ~300
+   currencies, updated daily, served from jsDelivr with a Cloudflare Pages mirror. These are
+   aggregated *market* rates, not official ones: the result says "Market rate (fallback)" and shows
+   the source. Dated snapshots exist from 2024-03-02. Crypto and non-ISO codes are ignored.
+   Settings: `MARKET_RATES_URLS` (comma-separated mirrors).
+3. **No rate anywhere** (rare): the To country can still be picked. The amount is not converted, and
+   the destination tax is applied to the original amount in the original currency (clearly noted).
+
+Today all 246 countries can be converted (105 with ECB rates, 141 with market rates). Rounding
+uses each currency's decimal places from the SIX ISO 4217 list (e.g. VND 0, KWD 3).
 
 **How the destination tax is found** (in this order):
 
@@ -420,9 +436,18 @@ cannot be selected, so GlobeTax never makes up a rate.
    **To update a rule:** edit `tax_rules.json` (rate, `effective_from`, `source_url`,
    `verified_on`, optional `valid_until` for temporary rates), then run `python -m pytest`.
    A temporary rate (Thailand) is **not used after `valid_until`** until it is re-checked.
-   Left out on purpose (sources conflicting or not official enough, checked Dec 2026):
-   Indonesia, Malaysia, Montenegro, Ecuador, El Salvador, Puerto Rico, Brazil (no single national rate).
-3. **Any other country:** tax is "not available", unless the user types a rate (shown as unverified).
+   Not in the official list (no government page confirmed it, checked Dec 2026), so these use PwC
+   reference rates instead: Indonesia, Malaysia, Montenegro, Ecuador, El Salvador, Puerto Rico.
+3. **PwC reference rates (80 countries, plus 9 with no VAT):** `backend/app/data/tax_reference.json`,
+   from the PwC Worldwide Tax Summaries VAT quick chart (retrieved 2026-12-06). Used **only** when
+   there is no EU or official rule. Shown with status **"reference"** and a blue "tax ref" badge,
+   never as "verified". The user can type a different rate to replace it. Examples: Nigeria 7.5%,
+   Kenya 16%, UAE 5%, Saudi Arabia 15%, Egypt 14%, Argentina 21%, Vietnam 10%, Indonesia 12%,
+   Malaysia sales tax 10%. Brazil is not included (no single national rate).
+4. **Any other country:** tax is "not available", unless the user types a rate (shown as unverified).
+
+In total, **137 countries** get the destination tax automatically (57 verified + 80 reference),
+and 14 more are known to have no national VAT/GST.
 
 There is no free, official, worldwide tax-rate API (checked December 2026). Other options:
 
@@ -436,8 +461,8 @@ There is no free, official, worldwide tax-rate API (checked December 2026). Othe
 standard rate, applied to the converted amount treated as a net price. Reduced rates, exemptions,
 customs duty and fees come in later phases.
 
-Frankfurter **does not** cover every world currency. Wider coverage is planned through
-additional verified sources in later phases. GlobeTax will always say which source a number came from.
+GlobeTax always says which source a number came from: ECB or market rate; EU TEDB, official
+rule, PwC reference, or user-entered tax.
 
 ---
 

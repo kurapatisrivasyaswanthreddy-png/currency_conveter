@@ -11,7 +11,7 @@ from decimal import Decimal
 
 from fastapi import APIRouter, Depends, Query
 
-from app.api.deps import get_frankfurter, normalize_code
+from app.api.deps import get_frankfurter, get_market, normalize_code
 from app.core.errors import InvalidRequestError
 from app.schemas.currency import (
     ConversionResponse,
@@ -24,13 +24,15 @@ from app.schemas.currency import (
     ExchangeRatesResponse,
     RateItem,
 )
-from app.services import eu_vat, money, tax_rules
+from app.services import eu_vat, market_rates, money, tax_rules
 from app.services.conversion import (
     MAX_AMOUNT,
     frankfurter_source,
     perform_conversion,
+    supported_currencies,
     validate_date,
 )
+from app.services.market_rates import MarketRatesClient
 from app.services.countries import load_country_data, pick_rate_currency
 from app.services.frankfurter import SOURCE_NAME, SOURCE_URL, FrankfurterClient
 
@@ -38,30 +40,36 @@ router = APIRouter(tags=["Currency"])
 
 
 def _tax_source(country: str) -> str | None:
-    """eu_tedb (live EU API), official_rule (stored, verified rule), no_national_tax, or None."""
+    """eu_tedb (live EU API), official_rule, reference (PwC), no_national_tax, or None."""
     if eu_vat.covers(country):
         return "eu_tedb"
     rule = tax_rules.get_rule(country)
     if rule is None:
         return None
-    return "no_national_tax" if rule.kind == "none" else "official_rule"
+    if rule.kind == "none":
+        return "no_national_tax"
+    return "reference" if rule.tier == "reference" else "official_rule"
 
 
 @router.get("/countries", response_model=CountriesResponse, summary="List countries and their currencies")
 async def list_countries(
     client: FrankfurterClient = Depends(get_frankfurter),
+    market: MarketRatesClient = Depends(get_market),
 ) -> CountriesResponse:
     data = load_country_data()
-    supported_map, _ = await client.get_currencies()
-    supported = set(supported_map)
+    ecb, market_only = await supported_currencies(client, market)
 
     items: list[Country] = []
     for c in data["countries"]:
-        rate_currency = pick_rate_currency(c["currencies"], supported)
+        # Prefer a currency with an ECB reference rate; fall back to market rates.
+        rate_currency = pick_rate_currency(c["currencies"], ecb) or pick_rate_currency(
+            c["currencies"], market_only
+        )
+        rate_source = None if rate_currency is None else ("ecb" if rate_currency in ecb else "market")
         codes = [cur["code"] for cur in c["currencies"]]
         note = None
         if rate_currency is None:
-            note = f"No exchange-rate source yet for {', '.join(codes)}."
+            note = f"No exchange-rate source yet for {', '.join(codes)}; tax is shown in the original currency."
         elif len(codes) > 1:
             others = ", ".join(x for x in codes if x != rate_currency)
             note = f"Also uses {others}; conversion uses {rate_currency}."
@@ -72,6 +80,7 @@ async def list_countries(
                 currencies=[CountryCurrency(**cur) for cur in c["currencies"]],
                 rate_currency=rate_currency,
                 rate_available=rate_currency is not None,
+                rate_source=rate_source,
                 tax_source=_tax_source(c["code"]),
                 note=note,
             )
@@ -82,6 +91,8 @@ async def list_countries(
         count=len(items),
         available_count=sum(1 for i in items if i.rate_available),
         tax_verified_count=sum(1 for i in items if i.tax_source in ("eu_tedb", "official_rule")),
+        tax_reference_count=sum(1 for i in items if i.tax_source == "reference"),
+        market_rate_count=sum(1 for i in items if i.rate_source == "market"),
         countries=items,
         sources=[
             DataSourceRef(
@@ -91,7 +102,9 @@ async def list_countries(
         ]
         + [
             DataSourceRef(name=SOURCE_NAME, url=SOURCE_URL),
+            DataSourceRef(name=market_rates.SOURCE_NAME, url=market_rates.SOURCE_URL),
             DataSourceRef(name=eu_vat.SOURCE_NAME, url=eu_vat.SOURCE_URL),
+            DataSourceRef(name=tax_rules.REFERENCE_SOURCE_NAME, url=tax_rules.REFERENCE_SOURCE_URL),
         ],
         data_generated_at=meta["generated_at"],
     )
@@ -166,7 +179,8 @@ async def convert(
         None, alias="date", description="Optional historical date (YYYY-MM-DD)"
     ),
     client: FrankfurterClient = Depends(get_frankfurter),
+    market: MarketRatesClient = Depends(get_market),
 ) -> ConversionResponse:
     src = normalize_code(from_currency, "from")
     dst = normalize_code(to_currency, "to")
-    return await perform_conversion(client, src, dst, amount, on_date)
+    return await perform_conversion(client, src, dst, amount, on_date, market)

@@ -19,6 +19,7 @@ from app.core.errors import register_error_handlers
 from app.core.logging import configure_logging
 from app.services.eu_vat import TedbClient
 from app.services.frankfurter import FrankfurterClient
+from app.services.market_rates import MarketRatesClient
 
 logger = logging.getLogger("globetax")
 
@@ -39,6 +40,12 @@ def create_app(
             currency_cache_ttl_seconds=settings.currency_cache_ttl_seconds,
             transport=transport,
         )
+        app.state.market = MarketRatesClient(
+            url_templates=[u.strip() for u in settings.market_rates_urls.split(",") if u.strip()],
+            timeout_seconds=settings.http_timeout_seconds,
+            cache_ttl_seconds=settings.currency_cache_ttl_seconds,
+            transport=transport,
+        )
         app.state.tedb = TedbClient(
             url=settings.tedb_url,
             timeout_seconds=settings.tedb_timeout_seconds,
@@ -49,6 +56,7 @@ def create_app(
         yield
         await app.state.frankfurter.aclose()
         await app.state.tedb.aclose()
+        await app.state.market.aclose()
 
     app = FastAPI(
         title=settings.app_name,
