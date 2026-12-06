@@ -1,9 +1,21 @@
-import { BadgeCheck, Calculator, CalendarDays, ExternalLink, Info, Loader2, TriangleAlert } from "lucide-react";
+import {
+  ArrowLeftRight,
+  ArrowRight,
+  ArrowUpDown,
+  BadgeCheck,
+  Calculator,
+  CalendarDays,
+  ExternalLink,
+  Info,
+  Loader2,
+  TriangleAlert,
+} from "lucide-react";
 import { useEffect, useId, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 
 import { CountrySelect } from "../components/CountrySelect";
 import { ErrorAlert } from "../components/ErrorAlert";
+import { Flag } from "../components/Flag";
 import { useCountries } from "../hooks/useCountries";
 import {
   api,
@@ -15,7 +27,8 @@ import {
 } from "../lib/api";
 import { formatCalendarDate, formatDecimal, normalizeAmountInput, todayIso, trimZeros } from "../lib/format";
 
-const DEFAULT_COUNTRY = "DE";
+const DEFAULT_FROM = "US";
+const DEFAULT_TO = "DE";
 
 /** "18" or "18.5" -> same string; "" -> undefined; anything else -> null (invalid). */
 function parseRate(raw: string): string | undefined | null {
@@ -36,10 +49,12 @@ export function TaxPage() {
   const countries = useCountries();
   const list = countries.data?.countries ?? [];
 
-  const [code, setCode] = useState(DEFAULT_COUNTRY);
+  const [fromCode, setFromCode] = useState(DEFAULT_FROM);
+  const [code, setCode] = useState(DEFAULT_TO); // destination: its tax is applied
   const [mode, setMode] = useState<VatMode>("add");
   const [amountInput, setAmountInput] = useState("");
-  const [currency, setCurrency] = useState("");
+  const [amountCurrency, setAmountCurrency] = useState("");
+  const [currency, setCurrency] = useState(""); // tax currency ("" = automatic)
   const [pick, setPick] = useState<Pick>("standard");
   const [customInput, setCustomInput] = useState("");
   const [showDate, setShowDate] = useState(false);
@@ -67,7 +82,7 @@ export function TaxPage() {
       .vatRates(code, effectiveDate || undefined, controller.signal)
       .then((r) => {
         setRates(r);
-        setCurrency((cur) => (r.currencies.some((c) => c.code === cur) ? cur : (r.default_currency ?? "")));
+        setCurrency((cur) => (r.currencies.some((c) => c.code === cur) ? cur : ""));
         // A verified country starts on its standard rate; others need a typed rate.
         setPick((p) => {
           if (r.status !== "verified") return "custom";
@@ -87,6 +102,17 @@ export function TaxPage() {
     return () => controller.abort();
   }, [code, effectiveDate, ratesAttempt]);
 
+  const fromCountry = list.find((c) => c.code === fromCode);
+  const toCountry = list.find((c) => c.code === code);
+  const crossBorder = fromCode !== code;
+  // The amount is typed in the source country's currency by default (the one with an exchange rate).
+  const originDefault = fromCountry?.rate_currency ?? fromCountry?.currencies[0]?.code ?? "";
+  const amountCurrencies = [
+    ...new Set([...(fromCountry?.currencies ?? []), ...(toCountry?.currencies ?? [])].map((c) => c.code)),
+  ];
+  const effectiveAmountCurrency = amountCurrencies.includes(amountCurrency) ? amountCurrency : originDefault;
+  useEffect(() => setAmountCurrency(""), [fromCode]);
+
   const amount = normalizeAmountInput(amountInput);
   const customRate = pick === "custom" ? parseRate(customInput) : undefined;
   const amountError =
@@ -102,7 +128,7 @@ export function TaxPage() {
 
   const choice: RateChoice = pick === "standard" ? "standard" : pick === "custom" ? "custom" : "other";
   const pickedRate = pick.startsWith("other:") ? pick.slice(6) : customRate ?? undefined;
-  const requestKey = `${code}|${mode}|${amount}|${currency}|${pick}|${customRate ?? ""}|${effectiveDate}`;
+  const requestKey = `${fromCode}|${code}|${mode}|${amount}|${effectiveAmountCurrency}|${currency}|${pick}|${customRate ?? ""}|${effectiveDate}`;
   const outdated = result !== null && resultKey !== requestKey;
 
   async function handleSubmit(e?: FormEvent) {
@@ -113,7 +139,9 @@ export function TaxPage() {
     setError(null);
     try {
       const r = await api.vatCalculate({
-        country: code,
+        from_country: fromCode,
+        to_country: code,
+        amount_currency: effectiveAmountCurrency || undefined,
         amount,
         mode,
         rate_choice: choice,
@@ -132,7 +160,6 @@ export function TaxPage() {
   }
 
   const ready = !!countries.data;
-  const country = list.find((c) => c.code === code);
   const verified = rates?.status === "verified";
 
   return (
@@ -157,14 +184,56 @@ export function TaxPage() {
           </h2>
 
           <form className="mt-5 space-y-5" onSubmit={handleSubmit} noValidate>
-            <CountrySelect
-              label="Country"
-              value={code}
-              countries={list}
-              onChange={(c) => setCode(c)}
-              disabled={!ready}
-              allowWithoutRate
-            />
+            <div className="grid items-end gap-3 sm:grid-cols-[1fr_auto_1fr]">
+              <CountrySelect
+                label="Source country (seller / from)"
+                value={fromCode}
+                countries={list}
+                onChange={setFromCode}
+                disabled={!ready}
+                allowWithoutRate
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  setFromCode(code);
+                  setCode(fromCode);
+                }}
+                disabled={!ready}
+                aria-label="Swap source and destination"
+                title="Swap source and destination"
+                className="mx-auto mb-1 grid size-12 place-items-center rounded-full border border-slate-300 bg-white text-blue-700 transition-colors hover:border-blue-600 hover:bg-blue-50 disabled:opacity-50"
+              >
+                <ArrowUpDown className="size-5 sm:hidden" aria-hidden />
+                <ArrowLeftRight className="hidden size-5 sm:block" aria-hidden />
+              </button>
+              <CountrySelect
+                label="Destination country (buyer / to)"
+                value={code}
+                countries={list}
+                onChange={setCode}
+                disabled={!ready}
+                allowWithoutRate
+              />
+            </div>
+
+            {toCountry && fromCountry && (
+              <p className="flex items-start gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-700">
+                <Info className="mt-0.5 size-4 shrink-0 text-blue-700" aria-hidden />
+                <span>
+                  {crossBorder ? (
+                    <>
+                      Cross-border sale from <strong>{fromCountry.name}</strong> to <strong>{toCountry.name}</strong>:{" "}
+                      {toCountry.name}'s tax is applied (destination principle). {fromCountry.name}'s tax is not added.
+                    </>
+                  ) : (
+                    <>
+                      Domestic sale in <strong>{toCountry.name}</strong>: {toCountry.name}'s tax is applied.
+                    </>
+                  )}
+                </span>
+              </p>
+            )}
 
             {/* Direction */}
             <fieldset>
@@ -228,18 +297,39 @@ export function TaxPage() {
                 <select
                   id={currencyId}
                   className="input h-14"
+                  value={effectiveAmountCurrency}
+                  onChange={(e) => setAmountCurrency(e.target.value)}
+                  disabled={amountCurrencies.length < 2}
+                >
+                  {amountCurrencies.map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            {rates && rates.currencies.length > 1 && (
+              <div className="flex flex-wrap items-center gap-2 text-sm">
+                <label htmlFor={`${currencyId}-tax`} className="text-slate-700">
+                  Calculate {rates.country.name}'s tax in
+                </label>
+                <select
+                  id={`${currencyId}-tax`}
+                  className="input h-10 w-auto py-0"
                   value={currency}
                   onChange={(e) => setCurrency(e.target.value)}
-                  disabled={!rates || rates.currencies.length < 2}
                 >
-                  {(rates?.currencies ?? []).map((c) => (
+                  <option value="">automatic</option>
+                  {rates.currencies.map((c) => (
                     <option key={c.code} value={c.code}>
                       {c.code}
                     </option>
                   ))}
                 </select>
               </div>
-            </div>
+            )}
 
             {/* Rate */}
             <fieldset>
@@ -368,7 +458,7 @@ export function TaxPage() {
         </section>
 
         <div className="space-y-6 lg:col-span-2">
-          {rates && <RatesCard rates={rates} countryName={country?.name ?? rates.country.name} />}
+          {rates && <RatesCard rates={rates} countryName={toCountry?.name ?? rates.country.name} />}
 
           <section className="card p-5 text-sm text-slate-600">
             <h2 className="font-semibold text-slate-900">How it is calculated</h2>
@@ -522,6 +612,64 @@ function VatResult({ data, stale }: { data: VatCalculateResponse; stale: boolean
 
   return (
     <div className={`space-y-4 transition-opacity ${stale ? "opacity-60" : ""}`} aria-live="polite">
+      <div className="flex flex-wrap items-center gap-2 text-sm text-slate-700">
+        <Flag code={data.from_country.code} className="h-4 w-6" />
+        <span className="font-medium text-slate-900">{data.from_country.name}</span>
+        <ArrowRight className="size-4 text-slate-400" aria-hidden />
+        <Flag code={data.to_country.code} className="h-4 w-6" />
+        <span className="font-medium text-slate-900">{data.to_country.name}</span>
+        <span className="rounded bg-slate-100 px-1.5 py-0.5 text-xs text-slate-600">
+          {data.cross_border ? "cross-border" : "domestic"}
+        </span>
+      </div>
+
+      {data.conversion && (
+        <p className="rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700">
+          {formatDecimal(trimZeros(data.amount))} {data.amount_currency} converted to{" "}
+          <strong className="tabular-nums">
+            {formatDecimal(data.conversion.converted_amount)} {data.currency}
+          </strong>{" "}
+          at {trimZeros(data.conversion.rate)} (
+          {data.conversion.rate_kind === "central_bank_reference" ? "official ECB rate" : "market rate"}
+          {data.conversion.rate_date ? `, ${formatCalendarDate(data.conversion.rate_date)}` : ""},{" "}
+          <a href={data.conversion.source.url} target="_blank" rel="noreferrer" className="text-blue-700 hover:underline">
+            {data.conversion.source.name}
+          </a>
+          ).
+        </p>
+      )}
+
+      {data.notes.map((n) => (
+        <p key={n} className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+          <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
+          {n}
+        </p>
+      ))}
+
+      {data.cross_border && (
+        <div
+          className={`rounded-xl border px-3 py-2.5 text-sm ${
+            data.origin.status === "export_zero_rated"
+              ? "border-teal-200 bg-teal-50 text-teal-900"
+              : "border-slate-200 bg-slate-50 text-slate-700"
+          }`}
+        >
+          <p className="font-medium">Source country: {data.from_country.name}</p>
+          <p className="mt-0.5">{data.origin.summary}</p>
+          {data.origin.rates?.source && (
+            <a
+              href={data.origin.rates.source.url}
+              target="_blank"
+              rel="noreferrer"
+              className="mt-1 inline-flex items-center gap-1 text-xs text-blue-700 hover:underline"
+            >
+              {data.origin.rates.source.name}
+              <ExternalLink className="size-3" aria-hidden />
+            </a>
+          )}
+        </div>
+      )}
+
       <div
         className={`rounded-xl border p-4 ${
           data.status === "verified" ? "border-teal-200 bg-teal-50/40" : "border-amber-200 bg-amber-50/60"

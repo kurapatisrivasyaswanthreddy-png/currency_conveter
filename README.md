@@ -76,6 +76,10 @@ Analytics covers only currencies with official ECB rates (about 30). Market-rate
 
 | Feature | Status |
 |---|---|
+| **Source country** (seller / from) and **destination country** (buyer / to); domestic or cross-border | ✅ |
+| Destination principle: the destination's tax is applied; the source country's tax is not added | ✅ |
+| Amount typed in the source currency and converted first (official ECB rate, or a labelled market rate) | ✅ |
+| Source country shown: "exports 0%" only where its official source states it, otherwise "not verified" | ✅ |
 | **Add tax** to a price without tax (`T = N × v / 100`, `G = N + T`) | ✅ |
 | **Remove tax** from a price that includes it (`T = G × v / (100 + v)`, `N = G − T`) | ✅ |
 | Rates only from official sources: 27 EU countries live (TEDB), 39 others from the `tax_rules` database | ✅ |
@@ -87,7 +91,7 @@ Analytics covers only currencies with official ECB rates (about 30). Market-rate
 | `GET /api/vat/rates/{country}`, `POST /api/vat/calculate` | ✅ |
 | Migration `0002`: `other_rates` column on `tax_rules` (exact decimal strings), checked when seeding | ✅ |
 | Other official rates also shown on the Countries page rule history | ✅ |
-| 122 automated backend tests + 10 live API tests (in total) | ✅ |
+| 128 automated backend tests + 10 live API tests (in total) | ✅ |
 
 ---
 
@@ -323,9 +327,11 @@ Open **http://localhost:5173**.
 
 | # | Do this | Expected result |
 |---|---|---|
-| T1 | Open the page | Country Germany; "Without tax" selected; rates **19% Standard rate** and **7% Reduced rate** (official, live), "My own rate"; an "Official rates: Germany" card with the TEDB source. |
+| T0 | Open the page, type `100`, **Calculate** | Source United States → destination Germany, "cross-border". 100 USD converted to EUR with the official ECB rate (step 1), then German VAT 19% on the EUR amount. A "Source country: United States" box says its tax is not added and no export rule is verified. |
+| T0b | Set **Source country** to United Arab Emirates, currency EUR, **Calculate** | Green box: the UAE official source lists 0% for exports. |
+| T1 | Set **Source country** = **Destination country** = Germany | "Domestic sale in Germany"; "Without tax" selected; rates **19% Standard rate** and **7% Reduced rate** (official, live), "My own rate"; an "Official rates: Germany" card with the TEDB source. |
 | T2 | Type `100`, press **Calculate** | Price without tax 100 EUR, VAT 19% = **19.00 EUR**, price with tax **119.00 EUR**, three steps. |
-| T3 | Pick **Switzerland**, choose **Including tax**, type `100`, **Calculate** | Net **92.51 CHF** (exact 92.5069…), VAT 8.1% **7.49 CHF** (exact 7.4930…), gross 100 CHF. Step 2 shows `100 × 8.1 / 108.1`. |
+| T3 | Pick **Switzerland** as source and destination, choose **Including tax**, type `100`, **Calculate** | Net **92.51 CHF** (exact 92.5069…), VAT 8.1% **7.49 CHF** (exact 7.4930…), gross 100 CHF. Step 2 shows `100 × 8.1 / 108.1`. |
 | T4 | Choose the **2.6%** rate, **Calculate** | "Official rate: Reduced rate (e.g. food, medicines)"; tax 2.53 CHF. |
 | T5 | Pick **Albania** | Amber note: no verified rate, nothing estimated; only "My own rate" is offered. Type `20`, amount `1000`, **Calculate** → amber "Your own rate, not verified", 200.00 ALL tax. |
 | T6 | Pick **Japan**, amount `1001`, **Calculate** | Tax **100 JPY**, no decimals; the step says "rounded to 0 decimal places for JPY". |
@@ -346,7 +352,8 @@ curl "http://127.0.0.1:8000/api/convert?from=USD&to=EUR&amount=100&date=2024-01-
 curl -X POST "http://127.0.0.1:8000/api/total-cost/calculate" -H "Content-Type: application/json" -d "{\"amount\":\"1000\",\"from_country\":\"US\",\"to_country\":\"DE\"}"
 curl "http://127.0.0.1:8000/api/historical-rates?base=USD&symbols=EUR,INR&start=2025-01-01&end=2025-12-31&interval=monthly"
 curl "http://127.0.0.1:8000/api/vat/rates/CH"
-curl -X POST "http://127.0.0.1:8000/api/vat/calculate" -H "Content-Type: application/json" -d "{\"country\":\"CH\",\"amount\":\"100\",\"mode\":\"remove\"}"
+curl -X POST "http://127.0.0.1:8000/api/vat/calculate" -H "Content-Type: application/json" -d "{\"to_country\":\"CH\",\"amount\":\"100\",\"mode\":\"remove\"}"
+curl -X POST "http://127.0.0.1:8000/api/vat/calculate" -H "Content-Type: application/json" -d "{\"from_country\":\"US\",\"to_country\":\"DE\",\"amount\":\"100\"}"
 ```
 Windows PowerShell version of the last one:
 ```powershell
@@ -363,7 +370,9 @@ source exists). Response: `conversion` (same as `/api/convert`), `tax` (status `
 
 | Field | Required | Meaning |
 |---|---|---|
-| `country` | yes | ISO 2-letter code |
+| `to_country` (or `country`) | yes | Destination country (ISO 2-letter code): its tax is applied |
+| `from_country` | no (default = `to_country`) | Source country. Different from `to_country` = cross-border sale |
+| `amount_currency` | no (default: source country's currency) | Currency of `amount`; one of the two countries' currencies. Converted into the tax currency first if different |
 | `amount` | yes | Positive decimal string, up to 8 decimals |
 | `mode` | no (default `add`) | `add`: amount is without tax, tax is added. `remove`: amount includes tax, tax is taken out |
 | `rate_choice` | no (default `standard`) | `standard` (official standard rate), `other` (one of the official other rates, given in `rate`), `custom` (your own rate in `rate`, labelled `user_entered`) |
@@ -371,7 +380,9 @@ source exists). Response: `conversion` (same as `/api/convert`), `tax` (status `
 | `currency` | no | One of the country's currencies (default: its main currency) |
 | `date` | no | Rate in force on that date (not in the future) |
 
-Response: `net`, `tax`, `gross`, `tax_unrounded`, `net_unrounded` (remove mode), `status`
+Response: `from_country`, `to_country`, `cross_border`, `conversion` (same as `/api/convert`, or
+null), `origin` (`domestic` / `export_zero_rated` / `not_verified`, with a summary and the source
+country's rates), `notes`, `net`, `tax`, `gross`, `tax_unrounded`, `net_unrounded` (remove mode), `status`
 (`verified` / `user_entered`), `rate`, `rate_label`, `steps`, `rates` (same as
 `GET /api/vat/rates/{country}`: status, standard rate, `options`, source, dates, coverage),
 `assumptions`, `disclaimer`. If the country has no verified rate, `standard` / `other` are refused
@@ -438,7 +449,7 @@ From `backend` with the virtual environment active:
 ```bash
 pytest
 ```
-Expected: `122 passed, 10 skipped`. The 10 skipped are the live tests. The tests use their own
+Expected: `128 passed, 10 skipped`. The 10 skipped are the live tests. The tests use their own
 temporary database file, never your `globetax.db`.
 
 Live tests against the real Frankfurter API (needs internet):

@@ -276,7 +276,12 @@ export type VatMode = "add" | "remove";
 export type RateChoice = "standard" | "other" | "custom";
 
 export interface VatCalculateRequest {
-  country: string;
+  /** Destination country: its tax is applied */
+  to_country: string;
+  /** Source country (default: same as destination = domestic sale) */
+  from_country?: string;
+  /** Currency of the typed amount (default: source country's currency) */
+  amount_currency?: string;
   amount: string;
   mode: VatMode;
   rate_choice: RateChoice;
@@ -287,6 +292,18 @@ export interface VatCalculateRequest {
 
 export interface VatCalculateResponse {
   country: CountryRef;
+  from_country: CountryRef;
+  to_country: CountryRef;
+  cross_border: boolean;
+  amount: string;
+  amount_currency: string;
+  conversion: ConversionResponse | null;
+  notes: string[];
+  origin: {
+    status: "domestic" | "export_zero_rated" | "not_verified";
+    summary: string;
+    rates: VatRatesResponse | null;
+  };
   mode: VatMode;
   currency: string;
   minor_units: number;

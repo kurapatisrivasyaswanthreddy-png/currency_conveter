@@ -6,9 +6,9 @@ from datetime import datetime
 from decimal import Decimal
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import AliasChoices, BaseModel, Field
 
-from app.schemas.currency import CountryCurrency, SourceInfo
+from app.schemas.currency import ConversionResponse, CountryCurrency, SourceInfo
 from app.schemas.total_cost import CountryRef
 from app.services.conversion import MAX_AMOUNT
 
@@ -48,7 +48,21 @@ class VatRatesResponse(BaseModel):
 
 
 class VatCalculateRequest(BaseModel):
-    country: str = Field(min_length=2, max_length=2, examples=["DE"])
+    to_country: str = Field(
+        min_length=2, max_length=2, examples=["DE"],
+        validation_alias=AliasChoices("to_country", "country"),
+        description="Destination country: its VAT/GST is applied (alias: country)",
+    )
+    from_country: str | None = Field(
+        default=None, min_length=2, max_length=2, examples=["US"],
+        description="Source country (where the seller / goods come from). Default: same as to_country "
+        "(a domestic sale)",
+    )
+    amount_currency: str | None = Field(
+        default=None, min_length=3, max_length=3,
+        description="Currency of the amount you type (default: the source country's currency). If it "
+        "differs from the tax currency, the amount is converted first",
+    )
     amount: Decimal = Field(gt=0, le=MAX_AMOUNT, decimal_places=8, examples=["100"])
     mode: Literal["add", "remove"] = Field(
         default="add",
@@ -66,7 +80,8 @@ class VatCalculateRequest(BaseModel):
     )
     currency: str | None = Field(
         default=None, min_length=3, max_length=3,
-        description="One of the country's currencies (default: its main currency)",
+        description="Tax currency: one of the destination country's currencies (default: its main "
+        "currency with an exchange rate)",
     )
     date: Date | None = Field(default=None, description="Date for the rate (default today)")
 
@@ -77,8 +92,29 @@ class Step(BaseModel):
     calculation: str
 
 
+class OriginInfo(BaseModel):
+    """How the source country treats the sale. Shown for information; its tax is not added."""
+
+    status: Literal["domestic", "export_zero_rated", "not_verified"] = Field(
+        description="domestic = same country; export_zero_rated = the source country's official source "
+        "states exports are taxed at 0%; not_verified = GlobeTax has no verified rule for this"
+    )
+    summary: str
+    rates: VatRatesResponse | None = Field(default=None, description="Source country's rates (cross-border only)")
+
+
 class VatCalculateResponse(BaseModel):
-    country: CountryRef
+    country: CountryRef = Field(description="Destination country (same as to_country)")
+    from_country: CountryRef
+    to_country: CountryRef
+    cross_border: bool
+    amount: Decimal = Field(description="Amount as typed")
+    amount_currency: str
+    conversion: ConversionResponse | None = Field(
+        default=None, description="Present when the amount was converted into the tax currency"
+    )
+    notes: list[str] = Field(default_factory=list)
+    origin: OriginInfo
     mode: Literal["add", "remove"]
     currency: str
     minor_units: int = Field(description="Decimal places of the currency (ISO 4217)")

@@ -1,7 +1,12 @@
-"""Phase 4: VAT/GST calculator for one country, in its own currency.
+"""Phase 4: VAT/GST calculator from a source country to a destination country.
 
     GET  /api/vat/rates/{country}   the official rates on a date: standard + other (reduced/zero/higher)
     POST /api/vat/calculate         add tax to a net price, or take it out of a gross price
+
+The destination country's tax is applied (destination principle). The amount is typed in the
+source country's currency and, if that differs from the tax currency, converted first with the
+official ECB rate (or a labelled market rate). The source country's treatment is reported, never
+guessed: exports are shown as 0% only where its official source says so.
 
 Rates come from the same verified sources as the converter: the 27 EU countries live from
 the European Commission (TEDB), other countries from the tax_rules database (each rule
@@ -16,12 +21,16 @@ T is rounded to the currency's minor units (ISO 4217, half up), so N + T = G exa
 from datetime import date, datetime, timezone
 from decimal import Decimal
 
+import logging
+
 from fastapi import APIRouter, Depends, Query, Request
 
-from app.core.errors import InvalidRequestError, NotFoundError
+from app.api.deps import get_frankfurter, get_market
+from app.core.errors import GlobeTaxError, InvalidRequestError, NotFoundError
 from app.schemas.currency import CountryCurrency, SourceInfo
 from app.schemas.total_cost import CountryRef
 from app.schemas.vat import (
+    OriginInfo,
     RateOption,
     Step,
     VatCalculateRequest,
@@ -29,15 +38,20 @@ from app.schemas.vat import (
     VatRatesResponse,
 )
 from app.services import eu_vat, tax_rules
-from app.services.conversion import plain
-from app.services.countries import find_country
+from app.services.conversion import perform_conversion, plain, supported_currencies
+from app.services.countries import find_country, pick_rate_currency
+from app.services.frankfurter import FrankfurterClient
+from app.services.market_rates import MarketRatesClient
 from app.services.money import minor_units
 from app.tax_engine.vat import calculate_vat, extract_vat
 
 router = APIRouter(tags=["VAT / GST"])
+logger = logging.getLogger("globetax.vat")
 
 ASSUMPTIONS = [
-    "The tax of the selected country is applied to a sale inside that country.",
+    "Destination principle: the destination country's tax is applied. The source country's tax is "
+    "not added (exports are often zero-rated; GlobeTax says so only where the official source does).",
+    "For imports, customs duty and import fees are not included yet (Phase 5).",
     "Which rate applies (standard, reduced, zero) depends on the product: GlobeTax uses the one you pick.",
     "Exemptions, reverse charge (B2B) and regional taxes are not applied automatically.",
     "The tax is rounded once, on the total, to the currency's smallest unit (half up).",
@@ -164,19 +178,81 @@ async def get_rates(
 
 
 @router.post("/vat/calculate", response_model=VatCalculateResponse, summary="Add or remove VAT/GST")
-async def calculate(body: VatCalculateRequest, tedb: eu_vat.TedbClient = Depends(get_tedb)) -> VatCalculateResponse:
+async def calculate(
+    body: VatCalculateRequest,
+    tedb: eu_vat.TedbClient = Depends(get_tedb),
+    fx: FrankfurterClient = Depends(get_frankfurter),
+    market: MarketRatesClient = Depends(get_market),
+) -> VatCalculateResponse:
     on = _check_date(body.date)
-    rates = await rates_for(body.country, on, tedb)
-
-    codes = [c.code for c in rates.currencies]
-    currency = (body.currency or rates.default_currency or "").upper()
-    if not currency:
-        raise InvalidRequestError(f"{rates.country.name} has no currency in the ISO 4217 list.")
-    if currency not in codes:
+    rates = await rates_for(body.to_country, on, tedb)
+    dest = rates.country
+    origin_country = find_country(body.from_country or dest.code)
+    if origin_country is None:
         raise InvalidRequestError(
-            f"{currency} is not a currency of {rates.country.name} ({', '.join(codes)}).",
-            details={"field": "currency"},
+            f"Unknown country code '{(body.from_country or '').strip().upper()}' for from_country.",
+            details={"field": "from_country"},
         )
+    origin_ref = CountryRef(code=origin_country["code"], name=origin_country["name"])
+    cross_border = origin_ref.code != dest.code
+    notes: list[str] = []
+
+    # Tax currency (destination) and the currency of the typed amount (source by default).
+    dest_codes = [c.code for c in rates.currencies]
+    origin_codes = [c["code"] for c in origin_country["currencies"]]
+    ecb: set[str] = set()
+    market_only: set[str] = set()
+    if cross_border or (body.amount_currency and body.amount_currency.upper() != (body.currency or "").upper()):
+        ecb, market_only = await supported_currencies(fx, market)
+
+    def convertible(cur_list: list[str]) -> str | None:
+        as_dicts = [{"code": c} for c in cur_list]
+        return pick_rate_currency(as_dicts, ecb) or pick_rate_currency(as_dicts, market_only)
+
+    if body.currency:
+        currency = body.currency.upper()
+        if currency not in dest_codes:
+            raise InvalidRequestError(
+                f"{currency} is not a currency of {dest.name} ({', '.join(dest_codes)}).",
+                details={"field": "currency"},
+            )
+    else:
+        currency = (convertible(dest_codes) if cross_border else None) or rates.default_currency or ""
+    if not currency:
+        raise InvalidRequestError(f"{dest.name} has no currency in the ISO 4217 list.")
+
+    if body.amount_currency:
+        amount_currency = body.amount_currency.upper()
+        if amount_currency not in origin_codes + dest_codes:
+            raise InvalidRequestError(
+                f"{amount_currency} is not a currency of {origin_ref.name} or {dest.name}.",
+                details={"field": "amount_currency"},
+            )
+    elif cross_border:
+        amount_currency = convertible(origin_codes) or _default_currency(origin_country["currencies"]) or currency
+    else:
+        amount_currency = currency
+
+    conversion = None
+    base = body.amount
+    if amount_currency != currency:
+        if amount_currency not in ecb | market_only:
+            raise InvalidRequestError(
+                f"No exchange-rate source has a rate for {amount_currency}, so the amount cannot be converted. "
+                f"Enter the amount in {currency} instead.",
+                details={"field": "amount_currency"},
+            )
+        if currency not in ecb | market_only:
+            notes.append(
+                f"No exchange-rate source has a rate for {currency}, so the amount was not converted: "
+                f"{dest.name}'s tax is calculated on the amount in {amount_currency}."
+            )
+            currency = amount_currency
+        else:
+            conversion = await perform_conversion(fx, amount_currency, currency, body.amount, body.date, market)
+            base = conversion.converted_amount
+
+    origin = await _origin_info(origin_ref, dest, cross_border, on, tedb)
 
     rate, label, status = _pick_rate(body, rates)
     tax_name = rates.tax_name if status == "verified" and rates.tax_name else "Tax"
@@ -193,8 +269,18 @@ async def calculate(body: VatCalculateRequest, tedb: eu_vat.TedbClient = Depends
             else f"{v}% (entered by you, not verified)"
         ),
     )
+    conv_steps = []
+    if conversion is not None:
+        kind = "official ECB rate" if conversion.rate_kind == "central_bank_reference" else "market rate"
+        conv_steps.append(
+            Step(
+                title=f"Convert {amount_currency} to {currency} ({kind}, {conversion.rate_date or 'latest'})",
+                formula="C = A × R",
+                calculation=f"{conversion.calculation} → {plain(base)} (rounded for {currency})",
+            )
+        )
     if body.mode == "add":
-        r = calculate_vat(body.amount, rate, currency)
+        r = calculate_vat(base, rate, currency)
         net, tax, gross, tax_unrounded, net_unrounded = r.taxable_amount, r.tax_amount, r.total, r.tax_unrounded, None
         steps = [
             rate_step,
@@ -204,7 +290,7 @@ async def calculate(body: VatCalculateRequest, tedb: eu_vat.TedbClient = Depends
                  calculation=f"{plain(net)} + {plain(tax)} = {plain(gross)}"),
         ]
     else:
-        x = extract_vat(body.amount, rate, currency)
+        x = extract_vat(base, rate, currency)
         net, tax, gross, tax_unrounded, net_unrounded = x.net, x.tax_amount, x.gross, x.tax_unrounded, x.net_unrounded
         steps = [
             rate_step,
@@ -216,7 +302,15 @@ async def calculate(body: VatCalculateRequest, tedb: eu_vat.TedbClient = Depends
         ]
 
     return VatCalculateResponse(
-        country=rates.country,
+        country=dest,
+        from_country=origin_ref,
+        to_country=dest,
+        cross_border=cross_border,
+        amount=body.amount,
+        amount_currency=amount_currency,
+        conversion=conversion,
+        notes=notes + (conversion.notes if conversion else []),
+        origin=origin,
         mode=body.mode,
         currency=currency,
         minor_units=places,
@@ -229,10 +323,44 @@ async def calculate(body: VatCalculateRequest, tedb: eu_vat.TedbClient = Depends
         gross=gross,
         tax_unrounded=tax_unrounded,
         net_unrounded=net_unrounded,
-        steps=steps,
+        steps=conv_steps + steps,
         rates=rates,
         assumptions=ASSUMPTIONS,
         disclaimer=DISCLAIMER,
+    )
+
+
+async def _origin_info(
+    origin: CountryRef, dest: CountryRef, cross_border: bool, on: date, tedb: eu_vat.TedbClient
+) -> OriginInfo:
+    """What GlobeTax knows about the source country's tax on this sale (never guessed)."""
+    if not cross_border:
+        return OriginInfo(status="domestic", summary=f"Domestic sale in {dest.name}: {dest.name}'s tax applies.")
+    try:
+        origin_rates = await rates_for(origin.code, on, tedb)
+    except GlobeTaxError as exc:  # e.g. EU service down: the destination result is still valid
+        logger.warning("Origin rates for %s unavailable: %s", origin.code, exc.message)
+        origin_rates = None
+
+    if origin_rates is not None:
+        for o in origin_rates.options:
+            if o.kind == "other" and o.rate == 0 and "export" in o.label.lower():
+                return OriginInfo(
+                    status="export_zero_rated",
+                    summary=(
+                        f"{origin.name}'s official source states a 0% rate for exports ({o.label}). "
+                        f"{origin.name}'s tax is not added; {dest.name}'s tax is applied."
+                    ),
+                    rates=origin_rates,
+                )
+    return OriginInfo(
+        status="not_verified",
+        summary=(
+            f"Destination principle: {dest.name}'s tax is applied. {origin.name}'s tax is not added. "
+            f"GlobeTax has no verified rule on how {origin.name} taxes this sale (for example whether "
+            "exports are zero-rated), so check this with the source country's tax authority."
+        ),
+        rates=origin_rates,
     )
 
 

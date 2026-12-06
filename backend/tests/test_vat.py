@@ -129,3 +129,53 @@ def test_zero_decimal_currency_rounding(client):
 
 def test_custom_rate_needs_value(client):
     assert _calc(client, country="CH", amount="100", rate_choice="custom").status_code == 400
+
+# ---------- source and destination country (MOCK exchange rates from conftest.py) ----------
+
+def test_cross_border_converts_then_applies_destination_tax(client):
+    # MOCK: 1 USD = 0.9 EUR. 100 USD -> 90.00 EUR; German VAT 19% (MOCK TEDB) -> 17.10.
+    body = _calc(client, from_country="US", to_country="DE", amount="100").json()
+    assert body["cross_border"] is True
+    assert (body["from_country"]["code"], body["to_country"]["code"]) == ("US", "DE")
+    assert (body["amount_currency"], body["currency"]) == ("USD", "EUR")
+    assert body["conversion"]["rate"] == "0.9"
+    assert (body["net"], body["tax"], body["gross"]) == ("90.00", "17.10", "107.10")
+    assert body["steps"][0]["formula"] == "C = A × R"
+    assert body["origin"]["status"] == "not_verified"  # US: no verified rule on exports
+
+
+def test_cross_border_remove_mode(client):
+    body = _calc(client, from_country="US", to_country="DE", amount="119", mode="remove").json()
+    # 119 USD -> 107.10 EUR gross; T = 107.10 × 19 / 119 = 17.10; N = 90.00
+    assert (body["gross"], body["tax"], body["net"]) == ("107.10", "17.10", "90.00")
+
+
+def test_origin_export_zero_rated_only_when_official_source_says_so(client):
+    # UAE's official source lists a 0% rate for exports; amount typed in EUR, so no conversion.
+    body = _calc(client, from_country="AE", to_country="DE", amount="100", amount_currency="EUR").json()
+    assert body["conversion"] is None
+    assert body["origin"]["status"] == "export_zero_rated"
+    assert "exports" in body["origin"]["summary"]
+    assert body["tax"] == "19.00"
+
+
+def test_domestic_when_source_equals_destination(client):
+    body = _calc(client, from_country="CH", to_country="CH", amount="100").json()
+    assert body["cross_border"] is False
+    assert body["origin"]["status"] == "domestic"
+    assert body["conversion"] is None
+
+
+def test_cross_border_market_rate_and_own_rate(client):
+    # MOCK market rate: 1 USD = 1500.5 NGN. Nigeria has no verified rate -> user's own 7.5%.
+    body = _calc(client, from_country="US", to_country="NG", amount="100", rate_choice="custom", rate="7.5").json()
+    assert body["currency"] == "NGN"
+    assert body["conversion"]["rate_kind"] == "market"
+    assert (body["net"], body["tax"], body["gross"]) == ("150050.00", "11253.75", "161303.75")
+    assert body["status"] == "user_entered"
+
+
+def test_amount_currency_must_belong_to_either_country(client):
+    r = _calc(client, from_country="US", to_country="DE", amount="100", amount_currency="JPY")
+    assert r.status_code == 400
+    assert _calc(client, from_country="XX", to_country="DE", amount="100").status_code == 400
