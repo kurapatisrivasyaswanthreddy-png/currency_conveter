@@ -49,6 +49,21 @@ class RatesResult:
     retrieved_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
 
 
+@dataclass(frozen=True)
+class TimeSeriesResult:
+    base: str
+    series: dict[date, dict[str, Decimal]]  # sorted by date
+    retrieved_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
+
+    @property
+    def start_date(self) -> date:
+        return next(iter(self.series))
+
+    @property
+    def end_date(self) -> date:
+        return next(reversed(self.series))
+
+
 class FrankfurterClient:
     def __init__(
         self,
@@ -157,6 +172,44 @@ class FrankfurterClient:
 
         data = await self._get_json(path, params)
         return self._parse_rates(data, expected_base=base)
+
+    async def get_time_series(
+        self, base: str, symbols: list[str], start: date, end: date
+    ) -> TimeSeriesResult:
+        """Daily reference rates between start and end (inclusive), one entry per published day.
+
+        The provider snaps `start` back to the closest earlier working day, so
+        `TimeSeriesResult.start_date` may be slightly before the requested start.
+        """
+        data = await self._get_json(
+            f"/{start.isoformat()}..{end.isoformat()}", {"base": base, "symbols": ",".join(symbols)}
+        )
+        if not isinstance(data, dict):
+            raise UpstreamDataError("Unexpected time-series response format.")
+        try:
+            got_base = str(data["base"]).upper()
+            raw = data["rates"]
+        except KeyError as exc:
+            raise UpstreamDataError("Time-series response is missing base or rates.") from exc
+        if got_base != base:
+            raise UpstreamDataError(f"Provider returned rates for {got_base}, but {base} was requested.")
+        if not isinstance(raw, dict):
+            raise UpstreamDataError("Time-series rates field is not an object.")
+
+        series: dict[date, dict[str, Decimal]] = {}
+        for day, values in raw.items():
+            try:
+                d = date.fromisoformat(str(day))
+            except ValueError as exc:
+                raise UpstreamDataError(f"Invalid date in time series: {day}.") from exc
+            parsed = self._parse_rates({"base": base, "date": day, "rates": values}, base).rates
+            series[d] = parsed
+        if not series:
+            raise RateNotFoundError(
+                "The provider has no published rates in this date range.",
+                details={"start": start.isoformat(), "end": end.isoformat()},
+            )
+        return TimeSeriesResult(base=base, series=dict(sorted(series.items())))
 
     @staticmethod
     def _parse_rates(data: Any, expected_base: str) -> RatesResult:

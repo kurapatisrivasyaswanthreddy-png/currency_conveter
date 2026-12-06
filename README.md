@@ -4,7 +4,7 @@
 
 GlobeTax estimates the full cost of international transactions (exchange rates, VAT/GST,
 customs duties and fees) and shows **where every number came from and how it was calculated**.
-It is built in phases. **Phase 1 (current): real-time currency converter.**
+It is built in phases. **Done: Phase 1 (currency converter + destination tax) and Phase 2 (currency analytics).**
 
 > GlobeTax gives estimates for information only. It is not financial, legal or tax advice.
 
@@ -35,7 +35,26 @@ It is built in phases. **Phase 1 (current): real-time currency converter.**
 | Latest rates for popular currencies | ✅ |
 | Error handling (invalid input, provider timeout/offline, backend offline) | ✅ |
 | Responsive navy/white UI with blue and teal accents | ✅ |
-| 59 automated backend tests + 5 live API tests | ✅ |
+| 59 automated backend tests + 5 live API tests (Phase 1) | ✅ |
+
+## Phase 2 status: Currency analytics (page **Analytics**, `/analytics`)
+
+| Feature | Status |
+|---|---|
+| `GET /api/historical-rates`: real ECB time series from Frankfurter (no invented or interpolated values) | ✅ |
+| Historical exchange-rate line chart (Recharts), crosshair tooltip with the exact published values | ✅ |
+| Compare up to 5 currencies against any ECB base currency; each currency keeps its own colour | ✅ |
+| **% change** view (all currencies on one axis, 0% = first date) and **Rate** view (one currency) | ✅ |
+| Daily and monthly (month-end) trends | ✅ |
+| Range presets 1M / 3M / 6M / 1Y / 5Y / 10Y and a custom date range (back to 4 Jan 1999) | ✅ |
+| Per currency: latest rate, change and % change, high / low with dates, average | ✅ |
+| Historical data table (newest first) + **CSV download** of the exact values | ✅ |
+| Source, retrieval time, definitions of every figure, and notes (e.g. weekend start date moved) | ✅ |
+| Loading state that keeps the old chart visible, readable error messages with Retry, phone layout | ✅ |
+| 91 automated backend tests + 8 live API tests (in total) | ✅ |
+
+Analytics covers only currencies with ECB reference rates (about 30). Market-rate currencies
+(e.g. NGN, KES) are refused with a clear message instead of a made-up history.
 
 ---
 
@@ -62,7 +81,9 @@ globetax/
 │   │   │   ├── country_currencies.json ← country → currency snapshot (ISO 4217 + ISO 3166), with sources
 │   │   │   └── tax_rules.json    ← non-EU national tax rates, each with official source + check date
 │   │   ├── services/
-│   │   │   ├── frankfurter.py    ← HTTP client for Frankfurter: timeouts, Decimal parsing, caching
+│   │   │   ├── frankfurter.py    ← HTTP client for Frankfurter: timeouts, Decimal parsing, caching, time series
+│   │   │   ├── analytics.py      ← Phase 2 maths: month-end values, % change, high/low/average (Decimal)
+│   │   │   ├── market_rates.py   ← market-rate fallback (currency-api) for non-ECB currencies
 │   │   │   ├── eu_vat.py         ← client for the European Commission TEDB VAT service (SOAP/XML)
 │   │   │   ├── tax_rules.py      ← loads tax_rules.json; in-force date and "needs re-check" logic
 │   │   │   ├── conversion.py     ← shared conversion logic (used by /convert and /total-cost)
@@ -76,6 +97,7 @@ globetax/
 │   │       └── routes/
 │   │           ├── health.py     ← GET /api/health
 │   │           ├── total_cost.py ← POST /api/total-cost/calculate (converted + tax = total)
+│   │           ├── analytics.py  ← GET /api/historical-rates (Phase 2)
 │   │           └── currency.py   ← GET /api/countries, /api/currencies, /api/exchange-rates, /api/convert
 │   ├── scripts/
 │   │   └── build_country_data.py ← regenerates data/country_currencies.json from SIX + pycountry
@@ -83,6 +105,8 @@ globetax/
 │       ├── conftest.py           ← test fixtures (clearly labelled MOCK data, tests only)
 │       ├── test_money.py         ← Decimal precision + rounding
 │       ├── test_api.py           ← endpoints, validation, timeouts, provider errors
+│       ├── test_total_cost.py    ← converted + tax = total, every tax source
+│       ├── test_analytics.py     ← historical-rate retrieval, monthly values, statistics, validation
 │       └── test_live_frankfurter.py ← optional tests against the real API
 └── frontend/                     ← React + Vite + TypeScript + Tailwind CSS
     ├── package.json              ← scripts and libraries
@@ -100,7 +124,8 @@ globetax/
         ├── hooks/useCountries.ts ← loads the country list
         ├── components/           ← Layout, CountrySelect (searchable, with flags), Flag, ErrorAlert
         ├── features/converter/   ← TotalResult (C + T = Total, step-by-step), LatestRates
-        └── pages/                ← ConverterPage, NotFoundPage
+        ├── features/analytics/   ← RateChart (Recharts), StatsTiles, HistoryTable (+ CSV)
+        └── pages/                ← ConverterPage, AnalyticsPage (loaded on demand), NotFoundPage
 ```
 
 ---
@@ -230,13 +255,28 @@ Open **http://localhost:5173**.
 | 6 | Change **To country** to India, **Convert** | Green note "national tax rate will be applied automatically". Result: **GST 18% (verified)**, "checked by GlobeTax on…", an amber "Partial coverage" note (0/5/18/40% slabs), Step 2 shows "Rate in force since 22 Sep 2025" and the GST Council source link. |
 | 7 | Change **To country** to Brazil, **Convert** with the rate box empty | Amber "Tax rate for Brazil (optional)" box. Tax "not available", Total "(tax not included)". No tax is invented. |
 | 8 | Type `17` in the tax-rate box, **Convert** | "Tax 17% (your rate)", amber note "entered by you and has not been verified", total includes it. (United States works the same way: no national tax, you can enter your state sales-tax rate.) |
-| 9 | Open a picker and type `nigeria` | Nigeria is listed but greyed out with "no rate" (its currency NGN has no rate source yet). |
+| 9 | Pick **To country** Nigeria, **Convert** | Rate type "market rate" (NGN has no ECB rate) and a sky-blue "tax ref" PwC reference VAT that you can replace with your own rate. |
 | 10 | Pick **Japan**, press **Convert** | The result has **no decimals** (JPY has 0 minor units). |
 | 11 | Type `12abc` and press **Convert** | Red hint "Enter a positive number…". No request is sent. |
 | 12 | Click "Use a past date…", choose `13/01/2024` (a Saturday), **Convert** | Reference-rate date 12 Jan 2024, plus an amber note explaining why. |
 | 13 | Stop the backend and reload | Red alert "Cannot reach the GlobeTax backend…" with a Retry button. |
 | 14 | Start the backend again, click **Retry** | Countries load again. |
 | 15 | Narrow the window or use phone view (F12 → device toolbar) | Layout stacks into one column; nothing overflows. |
+
+**Analytics page (Phase 2):** click **Analytics** in the top bar (http://localhost:5173/analytics).
+
+| # | Do this | Expected result |
+|---|---|---|
+| A1 | Open the page | Base USD; EUR, GBP, INR, JPY chips; range **1Y**, **Daily**, **% change**. A 4-line chart, a legend, labels at the line ends, 4 statistic cards, a data table, and a "Where these numbers come from" box. |
+| A2 | Hover over the chart | A vertical line and a box with the date, each rate, and its % change since the start. |
+| A3 | Remove GBP, INR and JPY (× on the chips) | One line remains; **Rate** becomes clickable. Click it: the chart shows "EUR per 1 USD". |
+| A4 | Click **Monthly**, then **10Y** | About 121 month-end points over 10 years. |
+| A5 | Choose **Custom**, set From `2020-01-01`, To `2020-12-31` | The chart, cards and table update for 2020 only. The old chart stays (faded) while loading. |
+| A6 | Choose **Daily** with Custom From `2000-01-01` | Red message "Daily data is limited to 10 years per request. Choose the monthly view…". |
+| A7 | Click **Download CSV** | A `.csv` file with date, rate and % change columns. |
+| A8 | Change **Base currency** to EUR | EUR's chip turns grey (it's the base, so it isn't drawn); the other currencies are shown against EUR. |
+| A9 | Add a 5th currency with "Add currency…" | The new colour is unused; the existing currencies keep their colours. The add box disappears at 5. |
+| A10 | Stop the backend and change a filter | Red "Could not load historical rates" alert with **Retry**; the previous chart stays visible, faded. |
 
 API documentation (interactive): **http://127.0.0.1:8000/docs**
 
@@ -250,6 +290,7 @@ curl "http://127.0.0.1:8000/api/exchange-rates?base=USD&symbols=EUR,INR"
 curl "http://127.0.0.1:8000/api/convert?from=USD&to=EUR&amount=100"
 curl "http://127.0.0.1:8000/api/convert?from=USD&to=EUR&amount=100&date=2024-01-13"
 curl -X POST "http://127.0.0.1:8000/api/total-cost/calculate" -H "Content-Type: application/json" -d "{\"amount\":\"1000\",\"from_country\":\"US\",\"to_country\":\"DE\"}"
+curl "http://127.0.0.1:8000/api/historical-rates?base=USD&symbols=EUR,INR&start=2025-01-01&end=2025-12-31&interval=monthly"
 ```
 Windows PowerShell version of the last one:
 ```powershell
@@ -261,6 +302,22 @@ optional `date` (YYYY-MM-DD) and optional `manual_tax_rate` (percent; used **onl
 source exists). Response: `conversion` (same as `/api/convert`), `tax` (status `verified` /
 `user_entered` / `unavailable`, rate, source, dates, calculation), `total`, `assumptions`, `disclaimer`.
 (In Windows PowerShell use `curl.exe` instead of `curl`, or open the URLs in a browser.)
+
+`GET /api/historical-rates` (Phase 2) query parameters:
+
+| Parameter | Required | Meaning |
+|---|---|---|
+| `base` | no (default `USD`) | Base currency (ECB currencies only) |
+| `symbols` | yes | 1–5 comma-separated currency codes, e.g. `EUR,INR` |
+| `start` | yes | First date, `YYYY-MM-DD`, not before `1999-01-04` |
+| `end` | no (default today) | Last date, not in the future |
+| `interval` | no (default `daily`) | `daily`, or `monthly` (last published rate of each month). Daily ranges are limited to 10 years. |
+
+Response: `points` (date, `rates`, `change_pct` since the first point), `stats` per currency
+(start/end rate, `change`, `change_pct`, `high`/`low` with dates, `average`, `observations`),
+`first_date` / `last_date` (actual published dates), `source`, `retrieved_at`, `definitions`
+(how each figure is computed) and `notes`. All numbers are decimal strings.
+`% change = (end − start) / start × 100`, rounded to 4 decimals.
 
 Example `/api/convert` response. The numbers depend on the day's published rate:
 ```json
@@ -307,7 +364,7 @@ From `backend` with the virtual environment active:
 ```bash
 pytest
 ```
-Expected: `59 passed, 5 skipped`. The 4 skipped are the live tests.
+Expected: `91 passed, 8 skipped`. The 8 skipped are the live tests.
 
 Live tests against the real Frankfurter API (needs internet):
 
@@ -351,6 +408,9 @@ The running application never uses them; it always calls the real API.
 | Backend code changed but the app still behaves the old way (Windows) | uvicorn's auto-reload sometimes keeps the old process while the browser holds a connection | Stop the backend with Ctrl + C and start it again |
 | "Could not get the verified VAT rate" | The European Commission service is slow or down | Retry later; conversion still works. You can enter a rate yourself meanwhile |
 | Rate date is a few days old | Weekend or holiday: the ECB publishes only on working days | Expected behaviour; the date shown is the one the rate applies to |
+| Analytics says "ECB reference rates … do not cover: NGN" | Historical analytics only has ECB currencies | Expected: pick an ECB currency. The converter still handles NGN with market rates |
+| Analytics chart starts a day or two before the chosen date | The chosen start was a weekend/holiday | Expected: the note under the chart says which published rate was used |
+| Blank page + "Invalid hook call" in the browser console after `npm install` | Vite's dev cache was rebuilt while the page was open | Reload the page (Ctrl + F5); if it persists, stop `npm run dev`, delete `frontend/node_modules/.vite`, start again |
 
 ---
 
@@ -469,7 +529,7 @@ rule, PwC reference, or user-entered tax.
 ## 9. Roadmap
 
 1. ✅ Real-time currency converter
-2. Historical currency analytics (charts with Recharts)
+2. ✅ Historical currency analytics (charts with Recharts)
 3. Country database and tax rule database (PostgreSQL, SQLAlchemy, Alembic)
 4. Country-specific VAT/GST calculation
 5. Import duty and HS code integration

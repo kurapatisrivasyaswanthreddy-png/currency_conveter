@@ -89,3 +89,15 @@ def test_live_countries_coverage(live_client):
     body = live_client.get("/api/countries").json()
     assert body["available_count"] > 200
     assert body["market_rate_count"] > 50
+
+
+def test_live_historical_rates(live_client):
+    r = live_client.get(
+        "/api/historical-rates",
+        params={"base": "USD", "symbols": "EUR,INR", "start": "2025-01-01", "end": "2025-12-31", "interval": "monthly"},
+    )
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert len(body["points"]) == 13  # Dec 2024 (snapped start) + 12 month-ends
+    for s in body["stats"]:
+        assert Decimal(s["low"]) <= Decimal(s["average"]) <= Decimal(s["high"])

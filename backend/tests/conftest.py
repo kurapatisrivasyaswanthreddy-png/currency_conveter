@@ -29,6 +29,28 @@ MOCK_HISTORICAL_USD = {"amount": 1.0, "base": "USD", "date": "2024-01-12",
                        "rates": {"EUR": 0.91, "INR": 82.5}}
 
 
+# MOCK daily time series (USD base) for analytics tests. Made-up numbers chosen so
+# statistics are easy to check by hand. The provider snaps the start back to 2025-12-31.
+MOCK_SERIES_USD = {
+    "2025-12-31": {"EUR": 0.90, "INR": 80.0},
+    "2026-01-02": {"EUR": 0.91, "INR": 81.0},
+    "2026-01-30": {"EUR": 0.95, "INR": 82.0},
+    "2026-02-02": {"EUR": 0.92, "INR": 84.0},
+    "2026-02-27": {"EUR": 0.88, "INR": 83.0},
+}
+
+
+def series_handler(request: httpx.Request) -> httpx.Response:
+    if request.url.params.get("base") != "USD":
+        return httpx.Response(404, json={"message": "not found"})
+    wanted = request.url.params.get("symbols", "").split(",")
+    rates = {d: {k: v for k, v in r.items() if k in wanted} for d, r in MOCK_SERIES_USD.items()}
+    first, last = min(rates), max(rates)
+    return httpx.Response(
+        200, json={"amount": 1.0, "base": "USD", "start_date": first, "end_date": last, "rates": rates}
+    )
+
+
 MARKET_HOST = "mock.market.test"
 # MOCK market-rate snapshot (currency-api format: lowercase codes; btc must be ignored).
 MOCK_MARKET_USD = {"date": "2026-01-02", "usd": {"eur": 0.95, "ngn": 1500.5, "kes": 130.25, "btc": 0.00001}}
@@ -104,6 +126,9 @@ def default_handler(request: httpx.Request) -> httpx.Response:
 
     if path.endswith("/currencies"):
         return httpx.Response(200, json=MOCK_CURRENCIES)
+
+    if ".." in path.rsplit("/", 1)[-1]:  # time series: /YYYY-MM-DD..YYYY-MM-DD
+        return series_handler(request)
 
     if path.endswith("/latest") or path.rsplit("/", 1)[-1][:4].isdigit():
         if base != "USD":

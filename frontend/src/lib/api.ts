@@ -137,6 +137,47 @@ export interface TotalCostResponse {
   disclaimer: string;
 }
 
+export type Interval = "daily" | "monthly";
+
+export interface HistoricalPoint {
+  date: string;
+  rates: Record<string, string>;
+  change_pct: Record<string, string>;
+}
+
+export interface HistoricalStats {
+  currency: string;
+  name: string | null;
+  start_date: string;
+  start_rate: string;
+  end_date: string;
+  end_rate: string;
+  change: string;
+  change_pct: string;
+  high: string;
+  high_date: string;
+  low: string;
+  low_date: string;
+  average: string;
+  observations: number;
+}
+
+export interface HistoricalRatesResponse {
+  base: string;
+  symbols: string[];
+  interval: Interval;
+  requested_start: string;
+  requested_end: string;
+  first_date: string;
+  last_date: string;
+  points: HistoricalPoint[];
+  stats: HistoricalStats[];
+  retrieved_at: string;
+  source: SourceInfo;
+  definitions: Record<string, string>;
+  notes: string[];
+}
+
 /** An error with a user-readable message. `code` matches the backend error codes. */
 export class ApiError extends Error {
   readonly code: string;
@@ -240,6 +281,16 @@ export const api = {
 
   totalCost: (req: TotalCostRequest, signal?: AbortSignal) =>
     post<TotalCostResponse>("/api/total-cost/calculate", req, signal),
+
+  historicalRates: (
+    q: { base: string; symbols: string[]; start: string; end?: string; interval: Interval },
+    signal?: AbortSignal,
+  ) =>
+    get<HistoricalRatesResponse>(
+      "/api/historical-rates",
+      { base: q.base, symbols: q.symbols.join(","), start: q.start, end: q.end, interval: q.interval },
+      signal,
+    ),
 };
 
 export function isCancelled(err: unknown): boolean {

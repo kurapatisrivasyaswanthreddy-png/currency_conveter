@@ -1,8 +1,12 @@
+import { lazy, Suspense } from "react";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 
 import { Layout } from "./components/Layout";
 import { ConverterPage } from "./pages/ConverterPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
+
+// The analytics page pulls in the charting library, so it is loaded only when opened.
+const AnalyticsPage = lazy(() => import("./pages/AnalyticsPage").then((m) => ({ default: m.AnalyticsPage })));
 
 export default function App() {
   return (
@@ -10,6 +14,14 @@ export default function App() {
       <Routes>
         <Route element={<Layout />}>
           <Route index element={<ConverterPage />} />
+          <Route
+            path="analytics"
+            element={
+              <Suspense fallback={<p className="p-8 text-center text-sm text-slate-500">Loading analytics…</p>}>
+                <AnalyticsPage />
+              </Suspense>
+            }
+          />
           <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Routes>

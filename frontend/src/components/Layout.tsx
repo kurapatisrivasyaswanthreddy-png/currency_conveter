@@ -12,7 +12,7 @@ interface NavItem {
 // Modules that are not built yet are shown as disabled with their roadmap phase.
 const NAV: NavItem[] = [
   { label: "Converter", to: "/", icon: ArrowLeftRight },
-  { label: "Analytics", phase: 2, icon: BarChart3 },
+  { label: "Analytics", to: "/analytics", icon: BarChart3 },
   { label: "Tax", phase: 4, icon: Calculator },
   { label: "Import duty", phase: 5, icon: Package },
   { label: "Compare", phase: 9, icon: Scale },
@@ -80,7 +80,7 @@ export function Layout() {
             <a href="https://frankfurter.dev/" target="_blank" rel="noreferrer" className="font-medium text-blue-700 hover:underline">
               Frankfurter
             </a>{" "}
-            (European Central Bank reference rates).
+            (European Central Bank reference rates) and currency-api (market rates for other currencies).
           </p>
           <p>GlobeTax provides estimates for information only. It is not financial or tax advice.</p>
         </div>
