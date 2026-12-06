@@ -43,6 +43,11 @@ class Settings(BaseSettings):
     tedb_timeout_seconds: float = 20.0
     tedb_cache_ttl_seconds: int = 6 * 3600
 
+    # Phase 5: official import tariffs (no API key)
+    uk_tariff_url: str = "https://www.trade-tariff.service.gov.uk/api/v2"
+    us_hts_url: str = "https://hts.usitc.gov/reststop"
+    tariff_timeout_seconds: float = 20.0
+
     # Phase 3 database. Default: a SQLite file backend/globetax.db (nothing to install).
     # PostgreSQL example: postgresql+psycopg://globetax:PASSWORD@localhost:5432/globetax
     database_url: str = DEFAULT_DATABASE_URL

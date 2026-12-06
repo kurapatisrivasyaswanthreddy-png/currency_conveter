@@ -13,7 +13,7 @@ import httpx
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.routes import analytics, currency, health, reference_data, total_cost, vat
+from app.api.routes import analytics, currency, duty, health, reference_data, total_cost, vat
 from app.core.config import Settings, get_settings
 from app.core.errors import register_error_handlers
 from app.core.logging import configure_logging
@@ -22,6 +22,8 @@ from app.db.session import safe_url
 from app.services.eu_vat import TedbClient
 from app.services.frankfurter import FrankfurterClient
 from app.services.market_rates import MarketRatesClient
+from app.services.tariffs.uk import UkTariffClient
+from app.services.tariffs.us import UsHtsClient
 
 logger = logging.getLogger("globetax")
 
@@ -60,11 +62,19 @@ def create_app(
             cache_ttl_seconds=settings.tedb_cache_ttl_seconds,
             transport=transport,
         )
+        app.state.uk_tariff = UkTariffClient(
+            base_url=settings.uk_tariff_url, timeout_seconds=settings.tariff_timeout_seconds, transport=transport
+        )
+        app.state.us_hts = UsHtsClient(
+            base_url=settings.us_hts_url, timeout_seconds=settings.tariff_timeout_seconds, transport=transport
+        )
         logger.info("%s %s started (%s)", settings.app_name, settings.app_version, settings.environment)
         yield
         await app.state.frankfurter.aclose()
         await app.state.tedb.aclose()
         await app.state.market.aclose()
+        await app.state.uk_tariff.aclose()
+        await app.state.us_hts.aclose()
 
     app = FastAPI(
         title=settings.app_name,
@@ -105,6 +115,7 @@ def create_app(
     app.include_router(analytics.router, prefix="/api")
     app.include_router(reference_data.router, prefix="/api")
     app.include_router(vat.router, prefix="/api")
+    app.include_router(duty.router, prefix="/api")
     return app
 
 
