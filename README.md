@@ -10,7 +10,10 @@ Phase 8 (data freshness & source monitoring) and Phase 9 (multi-country comparis
 
 > GlobeTax gives estimates for information only. It is not financial, legal or tax advice.
 
-What changed and when: see [CHANGELOG.md](CHANGELOG.md).
+- **Live website:** https://globetax.netlify.app
+- **Backend API:** https://globetax-production-44478a96.up.railway.app/api/health
+- **GitHub repository:** https://github.com/kurapatisrivasyaswanthreddy-png/currency_conveter
+- What changed and when: see [CHANGELOG.md](CHANGELOG.md).
 
 ---
 
