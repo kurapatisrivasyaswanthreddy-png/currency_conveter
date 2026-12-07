@@ -646,8 +646,11 @@ How it runs on Vercel:
 | Website (what visitors open) | Netlify project `globetax` | **https://globetax.netlify.app** |
 | API (calculations) | Railway project `valiant-art`, service `globetax`, root directory `/backend` | https://globetax-production-44478a96.up.railway.app |
 
-- **API updates:** Railway deploys automatically each time you push to the `main` branch of the
-  GitHub repository (it uses `backend/railway.json` for the start command and health check).
+- **API updates:** the GitHub repository the Railway service was built from was deleted on
+  7 Dec 2026 (at the owner's request). The running API keeps working, but Railway cannot rebuild
+  it. To update it: create a new GitHub repository, push this folder, and in Railway open the
+  service → Settings → Source and connect the new repository (root directory `/backend`; the
+  start command and health check come from `backend/railway.json`).
 - **Website updates:** run, from the `globetax` folder,
   `powershell -ExecutionPolicy Bypass -File .\deploy-netlify.ps1 -ApiOrigin https://globetax-production-44478a96.up.railway.app`
   (the folder is already linked to the Netlify project through `.netlify/`, which is not committed).

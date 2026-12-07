@@ -6,6 +6,7 @@ Newest first. Each entry lists the Git commits it covers; see the full details o
 ## 2026-12-07
 
 ### Deployment
+- GitHub repository deleted at the owner's request; the live site and API keep running (README explains how to reconnect Railway).
 - **Live:** website https://globetax.netlify.app (Netlify), API https://globetax-production-44478a96.up.railway.app (Railway,
   deployed from GitHub `main`, root `/backend`). Checked live: pages load, US→DE 1000 USD = 1,101.75 EUR, typed rates refused (422).
 - Netlify: `deploy-netlify.ps1` / `deploy-netlify.sh` and `netlify.toml` host the website on Netlify, forwarding `/api/*` to the API
