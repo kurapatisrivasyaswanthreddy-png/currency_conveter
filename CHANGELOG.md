@@ -6,6 +6,8 @@ Newest first. Each entry lists the Git commits it covers; see the full details o
 ## 2026-12-07
 
 ### Deployment
+- **Live:** website https://globetax.netlify.app (Netlify), API https://globetax-production-44478a96.up.railway.app (Railway,
+  deployed from GitHub `main`, root `/backend`). Checked live: pages load, US→DE 1000 USD = 1,101.75 EUR, typed rates refused (422).
 - Netlify: `deploy-netlify.ps1` / `deploy-netlify.sh` and `netlify.toml` host the website on Netlify, forwarding `/api/*` to the API
   (Netlify cannot run Python). The build refuses to finish without a valid HTTPS `API_ORIGIN`.
 - `deploy.ps1` (Windows) and `deploy.sh` (Ubuntu/macOS): build the website and deploy site + API to Vercel as one project.

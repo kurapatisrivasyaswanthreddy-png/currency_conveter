@@ -639,6 +639,22 @@ How it runs on Vercel:
   instances and restarts idle ones, so the counters start again from zero after a restart.
 - **History** is stored in each visitor's own browser, as before.
 
+### Live deployment (7 Dec 2026)
+
+| Part | Where | Address |
+|---|---|---|
+| Website (what visitors open) | Netlify project `globetax` | **https://globetax.netlify.app** |
+| API (calculations) | Railway project `valiant-art`, service `globetax`, root directory `/backend` | https://globetax-production-44478a96.up.railway.app |
+
+- **API updates:** Railway deploys automatically each time you push to the `main` branch of the
+  GitHub repository (it uses `backend/railway.json` for the start command and health check).
+- **Website updates:** run, from the `globetax` folder,
+  `powershell -ExecutionPolicy Bypass -File .\deploy-netlify.ps1 -ApiOrigin https://globetax-production-44478a96.up.railway.app`
+  (the folder is already linked to the Netlify project through `.netlify/`, which is not committed).
+- Netlify project visibility: production **public**, Deploy Previews private (Project configuration →
+  General → Visitor access). New projects in this Netlify team start private, so check this for
+  any new project.
+
 ### Deploying the website to Netlify
 
 Netlify hosts websites but **cannot run the Python API**, which every calculation needs. So the
