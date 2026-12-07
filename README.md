@@ -4,8 +4,9 @@
 
 GlobeTax estimates the full cost of international transactions (exchange rates, VAT/GST,
 customs duties and fees) and shows **where every number came from and how it was calculated**.
-It is built in phases. **Done: Phase 1 (currency converter + destination tax), Phase 2 (currency analytics) and
-Phase 3 (country & tax-rule database).**
+It is built in phases. **Done: Phase 1 (currency converter + destination tax), Phase 2 (currency analytics),
+Phase 3 (country & tax-rule database), Phase 4 (VAT/GST calculator), Phase 5 (import duty & HS codes),
+Phase 8 (data freshness & source monitoring) and Phase 9 (multi-country comparison).**
 
 > GlobeTax gives estimates for information only. It is not financial, legal or tax advice.
 
@@ -93,6 +94,45 @@ Analytics covers only currencies with official ECB rates (about 30). Market-rate
 | Other official rates also shown on the Countries page rule history | ✅ |
 | 128 automated backend tests + 10 live API tests (in total) | ✅ |
 
+## Phase 5 status: Import duty & HS codes (page **Import duty**, `/import-duty`)
+
+| Feature | Status |
+|---|---|
+| **United Kingdom**: live from the official UK Trade Tariff (HMRC) API, any past date supported | ✅ |
+| **United States**: live from the official USITC Harmonized Tariff Schedule REST service (current schedule) | ✅ |
+| Code search by words ("t-shirt") or first digits ("6109"); only declarable codes are offered | ✅ |
+| Every published measure for a code: third-country duty, preferences (with countries), additional duties, import VAT; marked "applies to" / "not for" the origin | ✅ |
+| Duty `D = V × d / 100` only when the official duty is a plain percentage; duties per kg/litre or mixed are shown **exactly as published** and not turned into a guessed amount | ✅ |
+| UK import VAT `IV = (V + D) × v / 100` (GOV.UK rule), rate taken from the tariff's VAT measure for the code | ✅ |
+| UK preferential rates applied only when you tick "claim" (rules of origin), never quotas or additional-code measures | ✅ |
+| Customs value in another currency converted first (ECB or labelled market rate) | ✅ |
+| Other destinations: no duty estimated; you may type a rate, labelled "your own, not verified" | ✅ |
+| Not included (and said so): anti-dumping/additional duties, US Chapter 99 duties, excise, fees | ✅ |
+| `GET /api/tariff/search`, `GET /api/tariff/{destination}/{code}`, `POST /api/import-duty/calculate` | ✅ |
+
+## Phase 8 status: Data freshness & source monitoring (page **Transparency**, `/transparency`)
+
+| Feature | Status |
+|---|---|
+| Every live source's real requests are recorded (requests, errors, last success, last error, response time) | ✅ |
+| "Check all sources now": asks each of the 5 live sources for a small piece of real data | ✅ |
+| Data dates as the sources return them (ECB rate date, market snapshot date) and their age in days, flagged if older than expected (ECB > 4 days, market > 2 days) | ✅ |
+| Stored tax rules: when each was last checked against its official source, which are due for re-check now and within 30 days | ✅ |
+| A 404 from a source ("no such code") counts as a valid answer, not an outage; 5xx, 429 and no response count as errors | ✅ |
+| `GET /api/system/sources`, `POST /api/system/check` | ✅ |
+
+## Phase 9 status: Multi-country comparison (page **Compare**, `/compare`)
+
+| Feature | Status |
+|---|---|
+| One net price, 2–10 destinations, compared side by side | ✅ |
+| Per destination: converted amount, official VAT/GST (or "no national tax"), total in its own currency and in the source currency (`Total ÷ R`) | ✅ |
+| Optional import duty for the UK and US (commodity code per destination); for the UK, import VAT on `V + D` replaces the VAT on the price | ✅ |
+| Ranked lowest first; destinations with any part not calculable from official data are shown with the reason but **not ranked** | ✅ |
+| Bar chart (one series, starts at zero, value labels, hover breakdown) + full breakdown table | ✅ |
+| `POST /api/compare` | ✅ |
+| 164 automated backend tests + 12 live API tests (in total) | ✅ |
+
 ---
 
 ## 1. Folder structure
@@ -129,6 +169,8 @@ globetax/
 │   │   │   ├── tax_rules.py      ← loads tax_rules.json; in-force date and "needs re-check" logic
 │   │   │   ├── conversion.py     ← shared conversion logic (used by /convert and /total-cost)
 │   │   │   ├── countries.py      ← loads the country snapshot, picks the convertible currency
+│   │   │   ├── monitor.py        ← Phase 8: records every real request per data source
+│   │   │   ├── tariffs/          ← Phase 5: uk.py (UK Trade Tariff), us.py (USITC HTS), common.py
 │   │   │   └── money.py          ← pure Decimal maths: C = A × R, ISO 4217 rounding
 │   │   ├── tax_engine/
 │   │   │   └── vat.py            ← add tax (T = N × v / 100) and remove tax (T = G × v / (100 + v)), Decimal
@@ -141,6 +183,9 @@ globetax/
 │   │           ├── analytics.py  ← GET /api/historical-rates (Phase 2)
 │   │           ├── reference_data.py ← GET /api/countries/{code}, /api/tax-rules, /api/data-sources (Phase 3)
 │   │           ├── vat.py        ← GET /api/vat/rates/{country}, POST /api/vat/calculate (Phase 4)
+│   │           ├── duty.py       ← /api/tariff/search, /api/tariff/{dest}/{code}, /api/import-duty/calculate (Phase 5)
+│   │           ├── system.py     ← GET /api/system/sources, POST /api/system/check (Phase 8)
+│   │           ├── compare.py    ← POST /api/compare (Phase 9)
 │   │           └── currency.py   ← GET /api/countries, /api/currencies, /api/exchange-rates, /api/convert
 │   ├── scripts/
 │   │   └── build_country_data.py ← regenerates data/country_currencies.json from SIX + pycountry
@@ -152,6 +197,11 @@ globetax/
 │       ├── test_analytics.py     ← historical-rate retrieval, monthly values, statistics, validation
 │       ├── test_database.py      ← migrations, seeding, constraints, database endpoints (Phase 3)
 │       ├── test_vat.py           ← add/remove tax, official other rates, own rate, rounding (Phase 4)
+│       ├── tariff_mocks.py       ← MOCK UK/US tariff responses (tests only)
+│       ├── test_import_duty.py   ← code search, measures, duty, UK import VAT, preferences (Phase 5)
+│       ├── test_system.py        ← source monitoring and freshness (Phase 8)
+│       ├── test_compare.py       ← comparison, ranking, duty in comparisons (Phase 9)
+│       ├── test_live_tariffs.py  ← optional tests against the real UK and US tariffs
 │       └── test_live_frankfurter.py ← optional tests against the real API
 └── frontend/                     ← React + Vite + TypeScript + Tailwind CSS
     ├── package.json              ← scripts and libraries
@@ -170,7 +220,8 @@ globetax/
         ├── components/           ← Layout, CountrySelect (searchable, with flags), Flag, ErrorAlert
         ├── features/converter/   ← TotalResult (C + T = Total, step-by-step), LatestRates
         ├── features/analytics/   ← RateChart (Recharts), StatsTiles, HistoryTable (+ CSV)
-        └── pages/                ← ConverterPage, AnalyticsPage (loaded on demand), CountriesPage, TaxPage, NotFoundPage
+        └── pages/                ← ConverterPage, AnalyticsPage (loaded on demand), CountriesPage, TaxPage,
+                                     ImportDutyPage, ComparePage, TransparencyPage, NotFoundPage
 ```
 
 ---
@@ -338,6 +389,34 @@ Open **http://localhost:5173**.
 | T7 | Pick **Panama** | Currency box offers PAB and USD. |
 | T8 | Pick **United States** | "No national VAT/GST, according to the official source"; you may type your sales-tax rate. |
 
+**Import duty page (Phase 5):** click **Import duty** (http://localhost:5173/import-duty). Rates are live,
+so the exact numbers may differ from these (checked 7 Dec 2026).
+
+| # | Do this | Expected result |
+|---|---|---|
+| D1 | Origin China, destination United Kingdom; search `6109`, press **Search** | A list of declarable codes, e.g. `6109100010` "T-shirts, singlets… > Of cotton > T-shirts". |
+| D2 | Click `6109100010` | An "Official measures" card: third-country duty 12.00 % "applies to China", import VAT 20.00 %; the measures for other countries are folded under "… other measures". |
+| D3 | Customs value `1000`, **Calculate** | Duty 12% = **120.00 GBP**, import VAT 20% on 1,120.00 = **224.00 GBP**, total import taxes 344.00, value after import taxes **1,344.00 GBP**; 4 steps. |
+| D4 | Change origin to Germany, tick **Claim a preferential rate**, **Calculate** | "Preferential rate claimed: 0.00 % (European Union)"; duty 0.00, import VAT 200.00. |
+| D5 | Destination United States, type code `6109100004`, value `1000`, **Calculate** | General rate 16.5% → **165.00 USD**; note that the US has no national VAT and that Chapter 99 duties are not included. |
+| D6 | Destination Germany | Amber note: no official tariff connected; only "Duty rate (your own, not verified)". Type `12` → "Your own rate, not verified", 120.00 EUR. |
+
+**Transparency page (Phase 8):** click **Transparency** (http://localhost:5173/transparency).
+
+| # | Do this | Expected result |
+|---|---|---|
+| S1 | Open the page right after starting the backend | 5 sources, each "Not used since start"; the stored tax-rule summary (44 rules, 0 due for re-check). |
+| S2 | Press **Check all sources now** | "every source answered"; the ECB row shows the newest rate date and "N days old" (green if ≤ 4); market rates likewise (≤ 2 days); the counters go up. |
+| S3 | Stop your internet connection and press it again | The rows show red "Last request failed" (or the answer is served from GlobeTax's short cache, which the note explains). |
+
+**Compare page (Phase 9):** click **Compare** (http://localhost:5173/compare).
+
+| # | Do this | Expected result |
+|---|---|---|
+| C1 | Source United States, net price `1000`, destinations Germany, United Kingdom, Japan, United States, **Compare** | Bars lowest first: United States 1,000.00 USD (no national tax), Japan 1,100.00, Germany 1,190.00, United Kingdom 1,200.00. |
+| C2 | Type UK code `6109100010`, **Compare** again | United Kingdom becomes 1,344.00 USD (duty 12% + import VAT 20% on value + duty). |
+| C3 | Add Nigeria | Nigeria appears in the table with "no verified tax rate" and is listed as "Not ranked". |
+
 API documentation (interactive): **http://127.0.0.1:8000/docs**
 
 ### Example API calls
@@ -354,6 +433,12 @@ curl "http://127.0.0.1:8000/api/historical-rates?base=USD&symbols=EUR,INR&start=
 curl "http://127.0.0.1:8000/api/vat/rates/CH"
 curl -X POST "http://127.0.0.1:8000/api/vat/calculate" -H "Content-Type: application/json" -d "{\"to_country\":\"CH\",\"amount\":\"100\",\"mode\":\"remove\"}"
 curl -X POST "http://127.0.0.1:8000/api/vat/calculate" -H "Content-Type: application/json" -d "{\"from_country\":\"US\",\"to_country\":\"DE\",\"amount\":\"100\"}"
+curl "http://127.0.0.1:8000/api/tariff/search?destination=GB&q=t-shirt"
+curl "http://127.0.0.1:8000/api/tariff/GB/6109100010?origin=CN"
+curl -X POST "http://127.0.0.1:8000/api/import-duty/calculate" -H "Content-Type: application/json" -d "{\"destination\":\"GB\",\"origin\":\"CN\",\"hs_code\":\"6109100010\",\"customs_value\":\"1000\"}"
+curl "http://127.0.0.1:8000/api/system/sources"
+curl -X POST "http://127.0.0.1:8000/api/system/check"
+curl -X POST "http://127.0.0.1:8000/api/compare" -H "Content-Type: application/json" -d "{\"amount\":\"1000\",\"from_country\":\"US\",\"to_countries\":[\"DE\",\"GB\",\"JP\"],\"hs_codes\":{\"GB\":\"6109100010\"}}"
 ```
 Windows PowerShell version of the last one:
 ```powershell
@@ -387,6 +472,26 @@ country's rates), `notes`, `net`, `tax`, `gross`, `tax_unrounded`, `net_unrounde
 `GET /api/vat/rates/{country}`: status, standard rate, `options`, source, dates, coverage),
 `assumptions`, `disclaimer`. If the country has no verified rate, `standard` / `other` are refused
 with a clear message: choose `custom` to type a rate.
+
+`POST /api/import-duty/calculate` (Phase 5) body fields: `destination` and `origin` (ISO 2-letter
+codes), `hs_code` (UK: 10 digits; US: 8 or 10 digits; find it with `GET /api/tariff/search`),
+`customs_value`, optional `value_currency` (converted to the destination currency if different),
+`claim_preference` (UK: use a published preference for the origin), `manual_duty_rate` (only for
+destinations without a connected tariff; labelled `user_entered`) and `date` (UK only). Response:
+`status` (`calculated` / `not_calculated` for per-kg or mixed duties / `user_entered`), `tariff`
+(all measures with source link), `duty_measure`, `duty_rate`, `duty_amount`, `import_vat` (UK),
+`total_taxes`, `landed_value`, `steps`, `notes`, `assumptions`.
+
+`POST /api/compare` (Phase 9) body fields: `amount` (net price in the source currency),
+`from_country`, `to_countries` (2–10 codes, no duplicates), optional `hs_codes` (`{"GB": "...",
+"US": "..."}`) and `date`. Each row has the conversion rate, `tax_status` (`verified` /
+`no_national_tax` / `unavailable` / `replaced_by_import_vat`), duty fields, `total`,
+`total_in_source`, `complete`, `rank` (only complete rows) and `issues`.
+
+`GET /api/system/sources` (Phase 8) returns per source `status` (`ok` / `error` / `not_used_yet`),
+request and error counts, last success/error time and response time, plus `tax_rules` freshness
+(stale rules and rules due within 30 days). `POST /api/system/check` probes every source and returns
+`data_date`, `age_days` and `freshness` (`current` / `older_than_expected`).
 
 `GET /api/historical-rates` (Phase 2) query parameters:
 
@@ -449,10 +554,10 @@ From `backend` with the virtual environment active:
 ```bash
 pytest
 ```
-Expected: `128 passed, 10 skipped`. The 10 skipped are the live tests. The tests use their own
+Expected: `164 passed, 12 skipped`. The 12 skipped are the live tests. The tests use their own
 temporary database file, never your `globetax.db`.
 
-Live tests against the real Frankfurter API (needs internet):
+Live tests against the real APIs (Frankfurter, EU TEDB, UK Trade Tariff, USITC; needs internet):
 
 Windows:
 ```powershell
@@ -470,7 +575,8 @@ npm run build
 ```
 
 **About mock data:** `backend/tests/conftest.py` contains made-up rates used **only** by
-automated tests to check GlobeTax's own logic (e.g. that 3 × 150.5 JPY rounds to 452).
+automated tests to check GlobeTax's own logic (e.g. that 3 × 150.5 JPY rounds to 452), and
+`backend/tests/tariff_mocks.py` contains made-up UK/US tariff responses for the same purpose.
 The running application never uses them; it always calls the real API.
 
 ---
@@ -510,6 +616,9 @@ The running application never uses them; it always calls the real API.
 | ISO 4217 minor units (SIX Group) | Decimal places per currency for rounding | All ISO currencies | Changes rarely | Table in `backend/app/services/money.py`, then the SIX values in the country snapshot. Unknown codes fall back to 2 decimals and are flagged. |
 | [currency-api](https://github.com/fawazahmed0/exchange-api) (market rates) | Exchange rates for currencies the ECB does not publish | ~300 currencies | Daily | Free, no key. Fallback only; labelled "market rate" in results. |
 | [European Commission TEDB](https://ec.europa.eu/taxation_customs/tedb/) VAT retrieval web service | Standard VAT rate of the destination country, reduced rates (info), record date | 27 EU member states | Live on every request (cached 6 h) | Official, free, no key. SOAP/XML at `https://ec.europa.eu/taxation_customs/tedb/ws/`. Greece is "EL". Regional/import entries (e.g. Canary Islands) are not used as the main rate. |
+| [UK Trade Tariff](https://www.trade-tariff.service.gov.uk/) (HMRC) API v2 | UK commodity codes, import duty measures, import VAT rate | All UK commodity codes, any date | Live (cached 6 h) | Official, free, no key. JSON:API at `https://www.trade-tariff.service.gov.uk/api/v2`. |
+| [USITC HTS](https://hts.usitc.gov/) REST service | US HTS codes and general (column 1) duty rates | Current US schedule | Live (cached 6 h) | Official, free, no key. `https://hts.usitc.gov/reststop/search?keyword=`. Past dates not available. |
+| [GOV.UK: VAT on imports](https://www.gov.uk/guidance/vat-imports-acquisitions-and-purchases-from-abroad) | Rule that UK import VAT is charged on value + duty | United Kingdom | Guidance page | Used for the import VAT formula. |
 | [country-flag-icons](https://www.npmjs.com/package/country-flag-icons) (MIT) | Flag images | ~265 flags | Package releases | Bundled offline, no external requests. |
 
 **Refreshing the country data** (from `backend`, venv active):
@@ -625,7 +734,8 @@ There is no free, official, worldwide tax-rate API (checked December 2026). Othe
 **The tax model is deliberately simple** (shown as "Assumptions" in the app): destination country's
 standard rate, applied to the converted amount treated as a net price. On the **Tax** page
 (Phase 4) you can also take tax out of a gross price and pick an official reduced/zero rate.
-Exemptions, reverse charge, customs duty and fees come in later phases.
+Customs duty is on the **Import duty** page (Phase 5, UK and US). Exemptions, reverse charge and
+fees come in later phases.
 
 GlobeTax always says which source a number came from: ECB or market rate; EU TEDB, official
 rule, or user-entered tax. Every amount is shown rounded to the currency's decimal places **and**
@@ -639,11 +749,11 @@ as its exact unrounded value (e.g. `1,143.01 EUR`, exact `1143.0050304`).
 2. ✅ Historical currency analytics (charts with Recharts)
 3. ✅ Country database and tax rule database (SQLAlchemy, Alembic; SQLite by default, PostgreSQL-ready)
 4. ✅ Country-specific VAT/GST calculation (add/remove tax, official reduced/zero rates)
-5. Import duty and HS code integration
+5. ✅ Import duty and HS code integration (UK and US official tariffs, live)
 6. Transaction fee calculator
 7. Explainable unified cost engine
-8. Data freshness and reliability engine
-9. Multi-country cost comparison
+8. ✅ Data freshness and reliability engine
+9. ✅ Multi-country cost comparison
 10. User dashboard and authentication
 11. React Native mobile application
 12. Testing, deployment and research evaluation
