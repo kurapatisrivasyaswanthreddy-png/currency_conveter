@@ -322,6 +322,77 @@ export interface VatCalculateResponse {
   disclaimer: string;
 }
 
+// ---- Phase 5: HS codes and import duty ----
+
+export interface TariffHit {
+  code: string;
+  description: string;
+}
+
+export interface TariffSearchResponse {
+  destination: CountryRef;
+  query: string;
+  count: number;
+  results: TariffHit[];
+  source: SourceInfo;
+}
+
+export interface TariffMeasure {
+  kind: "third_country" | "preferential" | "additional" | "vat" | "general" | "special" | "other";
+  /** Exactly as published by the official tariff */
+  expression: string;
+  /** Percent, only when the expression is a plain ad-valorem rate */
+  rate: string | null;
+  area: string | null;
+  applies_to_origin: boolean | null;
+  note: string | null;
+}
+
+export interface TariffLine {
+  destination: CountryRef;
+  code: string;
+  description: string;
+  measures: TariffMeasure[];
+  source: SourceInfo;
+  page_url: string;
+  retrieved_at: string;
+  as_of: string | null;
+  footnotes: string[];
+  coverage_notes: string[];
+}
+
+export interface ImportDutyRequest {
+  destination: string;
+  origin: string;
+  hs_code?: string;
+  customs_value: string;
+  value_currency?: string;
+  claim_preference?: boolean;
+  manual_duty_rate?: string;
+  date?: string;
+}
+
+export interface ImportDutyResponse {
+  destination: CountryRef;
+  origin: CountryRef;
+  status: "calculated" | "not_calculated" | "user_entered";
+  tariff: TariffLine | null;
+  currency: string;
+  customs_value: string;
+  conversion: ConversionResponse | null;
+  duty_measure: TariffMeasure | null;
+  duty_rate: string | null;
+  duty_amount: string | null;
+  duty_unrounded: string | null;
+  import_vat: { rate: string; base: string; amount: string; amount_unrounded: string; source: SourceInfo } | null;
+  total_taxes: string | null;
+  landed_value: string | null;
+  steps: { title: string; formula: string; calculation: string }[];
+  notes: string[];
+  assumptions: string[];
+  disclaimer: string;
+}
+
 /** An error with a user-readable message. `code` matches the backend error codes. */
 export class ApiError extends Error {
   readonly code: string;
@@ -451,6 +522,19 @@ export const api = {
 
   vatCalculate: (req: VatCalculateRequest, signal?: AbortSignal) =>
     post<VatCalculateResponse>("/api/vat/calculate", req, signal),
+
+  tariffSearch: (destination: string, q: string, signal?: AbortSignal) =>
+    get<TariffSearchResponse>("/api/tariff/search", { destination, q }, signal),
+
+  tariffLine: (destination: string, code: string, origin?: string, date?: string, signal?: AbortSignal) =>
+    get<TariffLine>(
+      `/api/tariff/${encodeURIComponent(destination)}/${encodeURIComponent(code)}`,
+      { origin, date },
+      signal,
+    ),
+
+  importDuty: (req: ImportDutyRequest, signal?: AbortSignal) =>
+    post<ImportDutyResponse>("/api/import-duty/calculate", req, signal),
 };
 
 export function isCancelled(err: unknown): boolean {

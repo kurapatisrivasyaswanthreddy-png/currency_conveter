@@ -4,6 +4,7 @@ import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { Layout } from "./components/Layout";
 import { ConverterPage } from "./pages/ConverterPage";
 import { CountriesPage } from "./pages/CountriesPage";
+import { ImportDutyPage } from "./pages/ImportDutyPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
 import { TaxPage } from "./pages/TaxPage";
 
@@ -26,6 +27,7 @@ export default function App() {
           />
           <Route path="countries" element={<CountriesPage />} />
           <Route path="tax" element={<TaxPage />} />
+          <Route path="import-duty" element={<ImportDutyPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Routes>

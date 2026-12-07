@@ -15,7 +15,7 @@ const NAV: NavItem[] = [
   { label: "Analytics", to: "/analytics", icon: BarChart3 },
   { label: "Countries", to: "/countries", icon: Globe2 },
   { label: "Tax", to: "/tax", icon: Calculator },
-  { label: "Import duty", phase: 5, icon: Package },
+  { label: "Import duty", to: "/import-duty", icon: Package },
   { label: "Compare", phase: 9, icon: Scale },
   { label: "Transparency", phase: 8, icon: ShieldCheck },
 ];
