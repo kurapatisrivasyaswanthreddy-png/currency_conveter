@@ -34,29 +34,20 @@ import { RestoredNote } from "../components/RestoredNote";
 const DEFAULT_FROM = "US";
 const DEFAULT_TO = "DE";
 
-/** "18" or "18.5" -> same string; "" -> undefined; anything else -> null (invalid). */
-function parseRate(raw: string): string | undefined | null {
-  const v = raw.trim().replace("%", "");
-  if (v === "") return undefined;
-  if (!/^\d{1,3}(\.\d{1,4})?$/.test(v) || Number(v) > 100) return null;
-  return v;
-}
-
-/** Which rate the user picked: "standard", "other:<rate>" or "custom". */
-type Pick = "standard" | `other:${string}` | "custom";
+/** Which official rate the user picked: "standard" or "other:<rate>". */
+type Pick = "standard" | `other:${string}`;
 
 export function TaxPage() {
   const amountId = useId();
   const currencyId = useId();
-  const customId = useId();
   const dateId = useId();
   const countries = useCountries();
   const list = countries.data?.countries ?? [];
 
   const restored = useRestored<VatCalculateRequest>();
   const saved = restored?.restore;
-  const savedPick: Pick =
-    saved?.rate_choice === "custom" ? "custom" : saved?.rate_choice === "other" && saved.rate ? `other:${saved.rate}` : "standard";
+  // Only official rates exist; an old history entry with a typed rate falls back to the standard rate.
+  const savedPick: Pick = saved?.rate_choice === "other" && saved.rate ? `other:${saved.rate}` : "standard";
   const [fromCode, setFromCode] = useState(saved?.from_country ?? DEFAULT_FROM);
   const [code, setCode] = useState(saved?.to_country ?? DEFAULT_TO); // destination: its tax is applied
   const [mode, setMode] = useState<VatMode>(saved?.mode ?? "add");
@@ -64,11 +55,8 @@ export function TaxPage() {
   const [amountCurrency, setAmountCurrency] = useState(saved?.amount_currency ?? "");
   const [currency, setCurrency] = useState(saved?.currency ?? ""); // tax currency ("" = automatic)
   const [pick, setPick] = useState<Pick>(savedPick);
-  const [customInput, setCustomInput] = useState(saved?.rate_choice === "custom" ? saved.rate ?? "" : "");
   const [showDate, setShowDate] = useState(!!saved?.date);
   const [date, setDate] = useState(saved?.date ?? "");
-  // A restored "own rate" choice must survive the first rate load.
-  const keepPick = useRef(saved?.rate_choice === "custom");
   const prevFrom = useRef(saved?.from_country ?? DEFAULT_FROM);
 
   const [rates, setRates] = useState<VatRatesResponse | null>(null);
@@ -94,17 +82,10 @@ export function TaxPage() {
       .then((r) => {
         setRates(r);
         setCurrency((cur) => (r.currencies.some((c) => c.code === cur) ? cur : ""));
-        // A verified country starts on its standard rate; others need a typed rate.
-        const keep = keepPick.current;
-        keepPick.current = false;
-        setPick((p) => {
-          if (r.status !== "verified") return "custom";
-          if (keep) return p;
-          if (p.startsWith("other:") && !r.options.some((o) => o.kind === "other" && `other:${o.rate}` === p)) {
-            return "standard";
-          }
-          return p === "custom" && r.status === "verified" ? "standard" : p;
-        });
+        // Keep a picked official rate only if this country still lists it.
+        setPick((p) =>
+          p.startsWith("other:") && !r.options.some((o) => o.kind === "other" && `other:${o.rate}` === p) ? "standard" : p,
+        );
         setRatesLoading(false);
       })
       .catch((err: unknown) => {
@@ -132,27 +113,21 @@ export function TaxPage() {
   }, [fromCode]);
 
   const amount = normalizeAmountInput(amountInput);
-  const customRate = pick === "custom" ? parseRate(customInput) : undefined;
   const amountError =
     amountInput.trim() === ""
       ? "Enter an amount."
       : amount === null
         ? "Enter a positive number with up to 8 decimal places (e.g. 1250.50)."
         : null;
-  const customError =
-    pick !== "custom" ? null : customRate === undefined ? "Type the rate to use." : customRate === null
-      ? "Enter a number between 0 and 100 (up to 4 decimals)."
-      : null;
-
-  const choice: RateChoice = pick === "standard" ? "standard" : pick === "custom" ? "custom" : "other";
-  const pickedRate = pick.startsWith("other:") ? pick.slice(6) : customRate ?? undefined;
-  const requestKey = `${fromCode}|${code}|${mode}|${amount}|${effectiveAmountCurrency}|${currency}|${pick}|${customRate ?? ""}|${effectiveDate}`;
+  const choice: RateChoice = pick === "standard" ? "standard" : "other";
+  const pickedRate = pick.startsWith("other:") ? pick.slice(6) : undefined;
+  const requestKey = `${fromCode}|${code}|${mode}|${amount}|${effectiveAmountCurrency}|${currency}|${pick}|${effectiveDate}`;
   const outdated = result !== null && resultKey !== requestKey;
 
   async function handleSubmit(e?: FormEvent) {
     e?.preventDefault();
     setTouched(true);
-    if (amountError || customError || !amount || !rates) return;
+    if (amountError || !amount || !rates || rates.status !== "verified") return;
     setLoading(true);
     setError(null);
     try {
@@ -382,30 +357,6 @@ export function TaxPage() {
                       />
                     );
                   })}
-                  <label
-                    className={`flex flex-wrap items-center gap-3 rounded-xl border px-3 py-2.5 text-sm ${
-                      pick === "custom" ? "border-amber-500 bg-amber-50 ring-1 ring-amber-500" : "border-slate-300"
-                    }`}
-                  >
-                    <input type="radio" name="rate" checked={pick === "custom"} onChange={() => setPick("custom")} />
-                    <span className="font-medium text-slate-900">My own rate</span>
-                    <span className="text-xs text-slate-600">(not verified)</span>
-                    <span className="flex items-center gap-1">
-                      <input
-                        id={customId}
-                        aria-label="Your own rate in percent"
-                        className={`input h-10 w-24 bg-white tabular-nums ${touched && customError ? "border-red-400" : ""}`}
-                        inputMode="decimal"
-                        autoComplete="off"
-                        placeholder="e.g. 18"
-                        value={customInput}
-                        onFocus={() => setPick("custom")}
-                        onChange={(e) => setCustomInput(e.target.value)}
-                      />
-                      %
-                    </span>
-                    {touched && customError && <span className="w-full text-xs text-red-700">{customError}</span>}
-                  </label>
                 </div>
               ) : null}
             </fieldset>
@@ -445,7 +396,7 @@ export function TaxPage() {
 
             <button
               type="submit"
-              disabled={!ready || loading || !rates}
+              disabled={!ready || loading || !verified}
               className="flex h-14 w-full items-center justify-center gap-2 rounded-xl bg-blue-700 text-base font-semibold text-white shadow-sm transition-colors hover:bg-blue-800 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:bg-slate-400"
             >
               {loading ? (
@@ -691,21 +642,9 @@ function VatResult({ data, stale }: { data: VatCalculateResponse; stale: boolean
         </div>
       )}
 
-      <div
-        className={`rounded-xl border p-4 ${
-          data.status === "verified" ? "border-teal-200 bg-teal-50/40" : "border-amber-200 bg-amber-50/60"
-        }`}
-      >
-        <p className={`flex items-center gap-1.5 text-xs font-medium ${data.status === "verified" ? "text-teal-800" : "text-amber-800"}`}>
-          {data.status === "verified" ? (
-            <>
-              <BadgeCheck className="size-3.5" aria-hidden /> Official rate: {data.rate_label}
-            </>
-          ) : (
-            <>
-              <TriangleAlert className="size-3.5" aria-hidden /> Your own rate, not verified
-            </>
-          )}
+      <div className="rounded-xl border border-teal-200 bg-teal-50/40 p-4">
+        <p className="flex items-center gap-1.5 text-xs font-medium text-teal-800">
+          <BadgeCheck className="size-3.5" aria-hidden /> Official rate: {data.rate_label}
         </p>
         <dl className="mt-3 divide-y divide-slate-200">
           {rows.map((r) => (

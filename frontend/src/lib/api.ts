@@ -87,7 +87,6 @@ export interface TotalCostRequest {
   from_country: string;
   to_country: string;
   date?: string;
-  manual_tax_rate?: string;
 }
 
 export interface CountryRef {
@@ -96,7 +95,7 @@ export interface CountryRef {
 }
 
 export interface TaxBlock {
-  status: "verified" | "user_entered" | "unavailable";
+  status: "verified" | "unavailable";
   tax_name: string;
   country: CountryRef;
   rate: string | null;
@@ -111,8 +110,8 @@ export interface TaxBlock {
   rate_record_date: string | null;
   retrieved_at: string | null;
   source: SourceInfo | null;
-  /** live_api: EU TEDB; official_rule: stored rule from an official publication; user: typed by the user */
-  source_type: "live_api" | "official_rule" | "user" | null;
+  /** live_api: EU TEDB; official_rule: stored rule from an official publication */
+  source_type: "live_api" | "official_rule" | null;
   effective_from: string | null;
   verified_on: string | null;
   valid_until: string | null;
@@ -273,7 +272,7 @@ export interface VatRatesResponse {
 }
 
 export type VatMode = "add" | "remove";
-export type RateChoice = "standard" | "other" | "custom";
+export type RateChoice = "standard" | "other";
 
 export interface VatCalculateRequest {
   /** Destination country: its tax is applied */
@@ -307,7 +306,7 @@ export interface VatCalculateResponse {
   mode: VatMode;
   currency: string;
   minor_units: number;
-  status: "verified" | "user_entered";
+  status: "verified";
   tax_name: string;
   rate: string;
   rate_label: string;
@@ -364,19 +363,18 @@ export interface TariffLine {
 export interface ImportDutyRequest {
   destination: string;
   origin: string;
-  hs_code?: string;
+  hs_code: string;
   customs_value: string;
   value_currency?: string;
   claim_preference?: boolean;
-  manual_duty_rate?: string;
   date?: string;
 }
 
 export interface ImportDutyResponse {
   destination: CountryRef;
   origin: CountryRef;
-  status: "calculated" | "not_calculated" | "user_entered";
-  tariff: TariffLine | null;
+  status: "calculated" | "not_calculated";
+  tariff: TariffLine;
   currency: string;
   customs_value: string;
   conversion: ConversionResponse | null;

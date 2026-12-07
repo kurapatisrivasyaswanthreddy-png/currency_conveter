@@ -170,19 +170,18 @@ def test_us_past_date_rejected(client):
 
 # ---------- other destinations and validation ----------
 
-def test_unsupported_destination_without_rate_rejected(client):
+def test_unsupported_destination_rejected(client):
     r = _calc(client, destination="DE", origin="CN", hs_code="6109100010", customs_value="1000")
     assert r.status_code == 400
     assert "No official tariff" in r.json()["error"]["message"]
 
 
-def test_unsupported_destination_with_own_rate(client):
-    b = _calc(client, destination="DE", origin="CN", customs_value="1000", manual_duty_rate="5").json()
-    assert b["status"] == "user_entered"
-    assert b["currency"] == "EUR"
-    assert D(b["duty_amount"]) == Decimal("50.00")
-    assert b["tariff"] is None
-    assert any("not calculated" in n for n in b["notes"])
+def test_own_duty_rate_is_refused(client):
+    # Only official tariffs: a typed duty rate is rejected, for any destination.
+    for dest in ("DE", "GB"):
+        r = _calc(client, destination=dest, origin="CN", hs_code="6109100010", customs_value="1000",
+                  manual_duty_rate="5")
+        assert r.status_code == 422
 
 
 def test_future_date_rejected(client):
@@ -192,7 +191,7 @@ def test_future_date_rejected(client):
 
 
 def test_missing_code_rejected(client):
-    assert _calc(client, destination="GB", origin="CN", customs_value="10").status_code == 400
+    assert _calc(client, destination="GB", origin="CN", customs_value="10").status_code == 422
 
 
 def test_negative_value_rejected(client):

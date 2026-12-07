@@ -103,14 +103,17 @@ def test_other_rate_must_be_official(client):
     assert "not one of the official rates" in r.json()["error"]["message"]
 
 
-def test_no_verified_rate_needs_custom(client):
+def test_no_verified_rate_means_no_tax(client):
     r = _calc(client, country="NG", amount="100")
     assert r.status_code == 400
-    body = _calc(client, country="NG", amount="100", rate_choice="custom", rate="7.5").json()
-    assert body["status"] == "user_entered"
-    assert body["currency"] == "NGN"
-    assert (body["tax"], body["gross"]) == ("7.50", "107.50")
-    assert "not verified" in body["steps"][0]["calculation"]
+    assert "no tax is calculated" in r.json()["error"]["message"]
+
+
+def test_own_rate_is_refused(client):
+    # Only the country's official rates: "custom" no longer exists, for any country.
+    for country in ("NG", "CH"):
+        r = _calc(client, country=country, amount="100", rate_choice="custom", rate="7.5")
+        assert r.status_code == 422
 
 
 def test_currency_must_belong_to_country(client):
@@ -127,8 +130,8 @@ def test_zero_decimal_currency_rounding(client):
     assert "rounded to 0 decimal places" in body["steps"][1]["calculation"]
 
 
-def test_custom_rate_needs_value(client):
-    assert _calc(client, country="CH", amount="100", rate_choice="custom").status_code == 400
+def test_other_rate_needs_value(client):
+    assert _calc(client, country="CH", amount="100", rate_choice="other").status_code == 400
 
 # ---------- source and destination country (MOCK exchange rates from conftest.py) ----------
 
@@ -166,13 +169,14 @@ def test_domestic_when_source_equals_destination(client):
     assert body["conversion"] is None
 
 
-def test_cross_border_market_rate_and_own_rate(client):
-    # MOCK market rate: 1 USD = 1500.5 NGN. Nigeria has no verified rate -> user's own 7.5%.
-    body = _calc(client, from_country="US", to_country="NG", amount="100", rate_choice="custom", rate="7.5").json()
-    assert body["currency"] == "NGN"
+def test_cross_border_market_rate(client):
+    # MOCK market rate: 1 USD = 1500.5 NGN; MOCK TEDB not involved. Kenya has an official 16% rule,
+    # KES market rate is MOCK 130.25: 100 USD -> 13025.00 KES, VAT 16% = 2084.00.
+    body = _calc(client, from_country="US", to_country="KE", amount="100").json()
+    assert body["currency"] == "KES"
     assert body["conversion"]["rate_kind"] == "market"
-    assert (body["net"], body["tax"], body["gross"]) == ("150050.00", "11253.75", "161303.75")
-    assert body["status"] == "user_entered"
+    assert (body["net"], body["tax"], body["gross"]) == ("13025.00", "2084.00", "15109.00")
+    assert body["status"] == "verified"
 
 
 def test_amount_currency_must_belong_to_either_country(client):

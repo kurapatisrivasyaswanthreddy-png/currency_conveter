@@ -5,6 +5,12 @@ Newest first. Each entry lists the Git commits it covers; see the full details o
 
 ## 2026-12-07
 
+### Only official country tax
+- User-typed tax and duty rates removed everywhere (Converter, Tax, Import duty). Only the country's official
+  rate is used; a country without one gets no tax or duty calculated, and its Calculate button is disabled.
+- API: `manual_tax_rate`, `rate_choice: custom` and `manual_duty_rate` are refused with 422; status
+  `user_entered` no longer exists. Old history entries with a typed rate reopen on the official rate.
+
 ### Calculation history
 - **History** page: every calculation (Converter, Tax, Import duty, Compare) saved in this browser with its
   result as it was then; **Open** reloads the inputs to recalculate with current data; filter, delete, clear all.

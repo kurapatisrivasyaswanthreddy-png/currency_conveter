@@ -45,15 +45,8 @@ const KIND_LABEL: Record<TariffMeasure["kind"], string> = {
   other: "Column 2 rate",
 };
 
-function parseRate(raw: string): string | undefined | null {
-  const v = raw.trim().replace("%", "");
-  if (v === "") return undefined;
-  if (!/^\d{1,4}(\.\d{1,4})?$/.test(v) || Number(v) > 1000) return null;
-  return v;
-}
-
 export function ImportDutyPage() {
-  const ids = { value: useId(), currency: useId(), code: useId(), search: useId(), rate: useId(), date: useId() };
+  const ids = { value: useId(), currency: useId(), code: useId(), search: useId(), date: useId() };
   const countries = useCountries();
   const list = countries.data?.countries ?? [];
 
@@ -73,7 +66,6 @@ export function ImportDutyPage() {
   const [valueInput, setValueInput] = useState(saved?.customs_value ?? "");
   const [valueCurrency, setValueCurrency] = useState(saved?.value_currency ?? "");
   const [claim, setClaim] = useState(saved?.claim_preference ?? false);
-  const [manualInput, setManualInput] = useState(saved?.manual_duty_rate ?? "");
   const [showDate, setShowDate] = useState(!!saved?.date);
   const [date, setDate] = useState(saved?.date ?? "");
   const prevDestination = useRef(saved?.destination ?? "GB");
@@ -148,36 +140,27 @@ export function ImportDutyPage() {
   }
 
   const value = normalizeAmountInput(valueInput);
-  const manualRate = connected ? undefined : parseRate(manualInput);
   const valueError =
     valueInput.trim() === "" ? "Enter the customs value." : value === null ? "Enter a positive number (e.g. 1000)." : null;
   const codeError = connected && !codeComplete ? `Enter a ${connected.codeHint.split(",")[0]} or pick one from the search.` : null;
-  const manualError = connected
-    ? null
-    : manualRate === undefined
-      ? "Type the duty rate to use (from the official tariff of this country)."
-      : manualRate === null
-        ? "Enter a number between 0 and 1000."
-        : null;
 
-  const requestKey = `${destination}|${origin}|${digits}|${value}|${effectiveCurrency}|${claim}|${manualRate ?? ""}|${effectiveDate}`;
+  const requestKey = `${destination}|${origin}|${digits}|${value}|${effectiveCurrency}|${claim}|${effectiveDate}`;
   const outdated = result !== null && resultKey !== requestKey;
 
   async function handleSubmit(e?: FormEvent) {
     e?.preventDefault();
     setTouched(true);
-    if (valueError || codeError || manualError || !value) return;
+    if (!connected || valueError || codeError || !value) return;
     setLoading(true);
     setError(null);
     try {
       const req: ImportDutyRequest = {
         destination,
         origin,
-        hs_code: connected ? digits : undefined,
+        hs_code: digits,
         customs_value: value,
         value_currency: effectiveCurrency || undefined,
         claim_preference: claim,
-        manual_duty_rate: manualRate ?? undefined,
         date: effectiveDate || undefined,
       };
       const r = await api.importDuty(req);
@@ -201,7 +184,7 @@ export function ImportDutyPage() {
         <h1 className="text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl">Import duty</h1>
         <p className="mt-1 max-w-2xl text-slate-600">
           Find the commodity (HS) code and see the duty from the official tariff. Connected live: United Kingdom and
-          United States. For other countries you can enter the rate yourself; GlobeTax never guesses one.
+          United States. Only official tariffs are used: for other countries no duty is calculated, and you cannot type your own rate.
         </p>
       </div>
 
@@ -247,8 +230,7 @@ export function ImportDutyPage() {
                 <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
                 <span>
                   No official tariff is connected for {destCountry?.name ?? destination} yet (connected: United Kingdom,
-                  United States). You can enter the duty rate from that country's official tariff; it is labelled as your
-                  own and not verified.
+                  United States). GlobeTax uses only official tariffs, so no duty is calculated for this destination.
                 </span>
               </p>
             )}
@@ -390,27 +372,6 @@ export function ImportDutyPage() {
               </label>
             )}
 
-            {!connected && (
-              <div>
-                <label htmlFor={ids.rate} className="field-label">
-                  Duty rate (your own, not verified)
-                </label>
-                <span className="flex items-center gap-1">
-                  <input
-                    id={ids.rate}
-                    className={`input w-32 tabular-nums ${touched && manualError ? "border-red-400" : ""}`}
-                    inputMode="decimal"
-                    autoComplete="off"
-                    placeholder="e.g. 12"
-                    value={manualInput}
-                    onChange={(e) => setManualInput(e.target.value)}
-                  />
-                  %
-                </span>
-                {touched && manualError && <p className="mt-1 text-xs text-red-700">{manualError}</p>}
-              </div>
-            )}
-
             {connected && destination === "GB" && (
               <div>
                 {!showDate ? (
@@ -447,7 +408,7 @@ export function ImportDutyPage() {
 
             <button
               type="submit"
-              disabled={!ready || loading}
+              disabled={!ready || loading || !connected}
               className="flex h-14 w-full items-center justify-center gap-2 rounded-xl bg-blue-700 text-base font-semibold text-white shadow-sm transition-colors hover:bg-blue-800 disabled:cursor-not-allowed disabled:bg-slate-400"
             >
               {loading ? (
@@ -645,10 +606,6 @@ function DutyResult({ data, stale }: { data: ImportDutyResponse; stale: boolean 
             <>
               <BadgeCheck className="size-3.5" aria-hidden /> Official rate: {data.duty_measure?.expression} (
               {data.duty_measure?.area})
-            </>
-          ) : data.status === "user_entered" ? (
-            <>
-              <TriangleAlert className="size-3.5" aria-hidden /> Your own rate, not verified
             </>
           ) : (
             <>

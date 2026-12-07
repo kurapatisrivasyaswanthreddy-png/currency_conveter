@@ -144,7 +144,7 @@ async def country_profile(
     else:
         tax_source, summary = None, (
             f"No verified official tax rate is stored for {c['name']} yet. GlobeTax does not estimate "
-            "it; you can enter a rate yourself in the converter (labelled as yours)."
+            "it, so no tax is calculated for this country."
         )
 
     return CountryProfile(

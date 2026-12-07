@@ -1,4 +1,4 @@
-import { AlertTriangle, BadgeCheck, CalendarDays, Clock, Database, Info, PencilLine } from "lucide-react";
+import { AlertTriangle, BadgeCheck, CalendarDays, Clock, Database, Info } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { Flag } from "../../components/Flag";
@@ -252,14 +252,6 @@ function StatusBanner({ tax }: { tax: TaxBlock }) {
           </p>
         )}
       </div>
-    );
-  }
-  if (tax.status === "user_entered") {
-    return (
-      <p className="flex gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
-        <PencilLine className="mt-0.5 size-4 shrink-0" aria-hidden />
-        <span>{tax.reason}</span>
-      </p>
     );
   }
   return (

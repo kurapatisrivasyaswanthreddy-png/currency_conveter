@@ -90,10 +90,12 @@ def test_conflicting_standard_rates_are_not_guessed(client):
     assert body["total"]["includes_tax"] is False
 
 
-def test_manual_rate_is_ignored_when_verified_rate_exists(client):
-    tax = post(client, manual_tax_rate="5").json()["tax"]
-    assert tax["status"] == "verified"
-    assert tax["rate"] == "19.0"
+@pytest.mark.parametrize("country", ["DE", "IN", "SM", "US", "NG"])
+def test_user_typed_rates_are_refused(client, country):
+    # Only the country's official tax is used: a typed rate is rejected, never applied.
+    r = post(client, to_country=country, manual_tax_rate="5")
+    assert r.status_code == 422
+    assert r.json()["error"]["code"] == "validation_error"
 
 
 # --------------------------------------------------------- no verified source
@@ -105,19 +107,6 @@ def test_country_without_any_source_has_no_invented_tax(client):
     assert "no verified official tax rate for San Marino" in body["tax"]["reason"]
     assert body["total"]["includes_tax"] is False
     assert body["total"]["amount"] == body["conversion"]["converted_amount"]
-
-
-def test_user_entered_rate_when_no_source(client):
-    body = post(client, to_country="SM", manual_tax_rate="21").json()
-    tax = body["tax"]
-    # MOCK: 100 USD x 0.9 = 90.00 EUR; 21% = 18.90
-    assert tax["status"] == "user_entered"
-    assert tax["source_type"] == "user"
-    assert tax["tax_amount"] == "18.90"
-    assert "not been verified" in tax["reason"]
-    assert tax["source"] is None
-    assert body["total"]["amount"] == "108.90"
-    assert body["total"]["includes_tax"] is True
 
 
 # ------------------------------------------- stored official rules (non-EU)
@@ -145,12 +134,6 @@ def test_india_uses_official_gst_rule(client):
     }
 
 
-def test_manual_rate_is_ignored_when_official_rule_exists(client):
-    tax = post(client, to_country="IN", manual_tax_rate="5").json()["tax"]
-    assert tax["source_type"] == "official_rule"
-    assert tax["rate"] == "18"
-
-
 def test_rule_not_used_before_its_effective_date(client):
     # MOCK historical rate exists for INR; India's stored rule starts 2025-09-22.
     body = post(client, to_country="IN", date="2024-01-13").json()
@@ -166,16 +149,6 @@ def test_united_states_has_no_national_tax(client):
     assert tax["status"] == "unavailable"
     assert "no national VAT" in tax["reason"]
     assert "trade.gov" in tax["source"]["url"]
-
-
-def test_united_states_accepts_user_sales_tax_rate(client):
-    r = client.post(
-        URL, json={"amount": "100", "from_country": "US", "to_country": "US", "manual_tax_rate": "8.875"}
-    )
-    tax = r.json()["tax"]
-    assert tax["status"] == "user_entered"
-    assert tax["tax_amount"] == "8.88"  # 100 x 8.875% = 8.875 -> 8.88 (half up)
-    assert r.json()["total"]["amount"] == "108.88"
 
 
 def test_monaco_uses_french_rate_from_official_rule(client):
@@ -251,15 +224,16 @@ def test_vat_service_timeout_keeps_conversion(make_client):
     assert "did not respond" in body["tax"]["reason"]
 
 
-def test_vat_service_down_with_manual_fallback(make_client):
+def test_vat_service_down_gives_no_tax(make_client):
     def handler(request: httpx.Request) -> httpx.Response:
         if request.url.host == TEDB_HOST:
             raise httpx.ConnectError("simulated", request=request)
         return default_handler(request)
 
-    tax = post(make_client(handler), manual_tax_rate="19").json()["tax"]
-    assert tax["status"] == "user_entered"
-    assert "Could not reach" in tax["reason"]
+    body = post(make_client(handler)).json()
+    assert body["tax"]["status"] == "unavailable" and body["tax"]["tax_amount"] is None
+    assert "Could not reach" in body["tax"]["reason"]
+    assert body["total"]["includes_tax"] is False
 
 
 def test_unknown_country(client):
@@ -291,13 +265,6 @@ def test_no_reference_rates_anywhere(client):
     assert {c["tax_source"] for c in body["countries"]} <= {"eu_tedb", "official_rule", "no_national_tax", None}
     assert not any("pwc" in s["url"].lower() for s in body["sources"])
     assert "tax_reference_count" not in body
-
-
-def test_user_rate_when_no_verified_rule(client):
-    tax = post(client, to_country="NG", manual_tax_rate="10").json()["tax"]
-    assert tax["status"] == "user_entered"
-    assert tax["tax_amount"] == "15005.00"
-    assert "not been verified" in tax["reason"]
 
 
 def test_no_exchange_rate_still_applies_destination_tax(client):
@@ -342,7 +309,7 @@ def test_from_country_without_any_rate_is_rejected(client):
 
 @pytest.mark.parametrize(
     "bad",
-    [{"amount": "-1"}, {"amount": "abc"}, {"manual_tax_rate": "150"}, {"from_country": "USA"}],
+    [{"amount": "-1"}, {"amount": "abc"}, {"from_country": "USA"}],
 )
 def test_request_validation(client, bad):
     r = post(client, **bad)

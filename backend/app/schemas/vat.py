@@ -6,7 +6,7 @@ from datetime import datetime
 from decimal import Decimal
 from typing import Literal
 
-from pydantic import AliasChoices, BaseModel, Field
+from pydantic import AliasChoices, BaseModel, ConfigDict, Field
 
 from app.schemas.currency import ConversionResponse, CountryCurrency, SourceInfo
 from app.schemas.total_cost import CountryRef
@@ -48,6 +48,9 @@ class VatRatesResponse(BaseModel):
 
 
 class VatCalculateRequest(BaseModel):
+    # Only official rates are used: unknown fields (e.g. an old "manual" rate) are refused, not ignored.
+    model_config = ConfigDict(extra="forbid")
+
     to_country: str = Field(
         min_length=2, max_length=2, examples=["DE"],
         validation_alias=AliasChoices("to_country", "country"),
@@ -69,14 +72,14 @@ class VatCalculateRequest(BaseModel):
         description="add = amount is a net price, tax is added; remove = amount already includes tax, "
         "tax is taken out",
     )
-    rate_choice: Literal["standard", "other", "custom"] = Field(
+    rate_choice: Literal["standard", "other"] = Field(
         default="standard",
         description="standard = official standard rate; other = one of the official other rates "
-        "(give it in `rate`); custom = a rate you type (labelled unverified)",
+        "(give it in `rate`). Only the country's official rates can be used.",
     )
     rate: Decimal | None = Field(
         default=None, ge=0, le=100, decimal_places=4,
-        description="Required for rate_choice other / custom: the rate in percent",
+        description="Required for rate_choice other: one of the country's official other rates, in percent",
     )
     currency: str | None = Field(
         default=None, min_length=3, max_length=3,
@@ -118,9 +121,7 @@ class VatCalculateResponse(BaseModel):
     mode: Literal["add", "remove"]
     currency: str
     minor_units: int = Field(description="Decimal places of the currency (ISO 4217)")
-    status: Literal["verified", "user_entered"] = Field(
-        description="verified = official rate; user_entered = rate typed by the user, not verified"
-    )
+    status: Literal["verified"] = Field(description="Always verified: only official rates are used")
     tax_name: str
     rate: Decimal
     rate_label: str

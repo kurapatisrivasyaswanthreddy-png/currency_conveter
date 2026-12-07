@@ -5,8 +5,8 @@
     POST /api/import-duty/calculate                     duty (+ UK import VAT) on a customs value
 
 Connected official tariffs: United Kingdom (HMRC UK Trade Tariff, live) and United States
-(USITC HTS, live). Other destinations: no duty is estimated; the user may type a rate,
-which is labelled as their own.
+(USITC HTS, live). Other destinations: no duty is calculated (no estimates, no user-typed
+rates: only official tariffs are used).
 
     D  = V × d / 100                (rounded to the currency's minor units)
     UK import VAT = (V + D) × v / 100   (GOV.UK: the value for VAT includes customs duty)
@@ -82,7 +82,7 @@ def _require_supported(dest: CountryRef) -> None:
     if dest.code not in SUPPORTED:
         raise InvalidRequestError(
             f"No official tariff is connected for {dest.name} yet (connected: United Kingdom, United States). "
-            "GlobeTax does not estimate duty; you can enter your own duty rate instead.",
+            "GlobeTax uses only official tariffs, so no duty is calculated for this destination.",
             details={"field": "destination", "supported": sorted(SUPPORTED)},
         )
 
@@ -196,18 +196,12 @@ async def calculate(
     if not currency:
         raise InvalidRequestError(f"{dest.name} has no currency in the ISO 4217 list.")
 
-    # Tariff (official) or the user's own rate.
-    line: TariffLine | None = None
-    measure: DutyMeasure | None = None
-    notes: list[str] = []
-    if body.manual_duty_rate is None:
-        _require_supported(dest)
-        if not body.hs_code:
-            raise InvalidRequestError("Enter the commodity (HS) code. Use the search to find it.", details={"field": "hs_code"})
-        line = await _client(request, dest.code).commodity(body.hs_code, origin.code, _tariff_date(dest.code, body.date))
-        measure, notes = pick_duty(line, body.claim_preference)
-        if measure is None:
-            raise InvalidRequestError(f"The official tariff publishes no import duty for {line.code}.")
+    # Only the destination's official tariff is used.
+    _require_supported(dest)
+    line = await _client(request, dest.code).commodity(body.hs_code, origin.code, _tariff_date(dest.code, body.date))
+    measure, notes = pick_duty(line, body.claim_preference)
+    if measure is None:
+        raise InvalidRequestError(f"The official tariff publishes no import duty for {line.code}.")
 
     # Customs value in the destination currency.
     conversion = None
@@ -225,15 +219,12 @@ async def calculate(
     places, _ = minor_units(currency)
     rnd = f"rounded to {places} decimal place{'s' if places != 1 else ''} for {currency}, half up"
 
-    if body.manual_duty_rate is not None:
-        status, rate = "user_entered", body.manual_duty_rate
-        rate_text = f"{plain(rate)}% (entered by you, not verified)"
-    elif measure is not None and measure.rate is not None:
+    if measure.rate is not None:
         status, rate = "calculated", measure.rate
-        rate_text = f"{measure.expression} ({measure.area}, {line.source_name if line else ''})"
+        rate_text = f"{measure.expression} ({measure.area}, {line.source_name})"
     else:
         status, rate = "not_calculated", None
-        rate_text = measure.expression if measure else ""
+        rate_text = measure.expression
 
     duty = duty_unrounded = None
     if rate is not None:
@@ -251,7 +242,7 @@ async def calculate(
         ))
 
     import_vat = None
-    if dest.code == "GB" and line is not None and duty is not None:
+    if dest.code == "GB" and duty is not None:
         vat = _uk_vat(line)
         if vat is not None:
             base = value + duty
@@ -266,8 +257,6 @@ async def calculate(
                                           f"{plain(vat_unrounded)} → {plain(vat_amount)} ({rnd})"))
     elif dest.code == "US":
         notes.append("The United States has no national VAT, so no import VAT is added (state sales taxes are not included).")
-    elif line is None:
-        notes.append("Import VAT/GST is not calculated for destinations without a connected official tariff.")
 
     total_taxes = landed = None
     if duty is not None:
@@ -279,11 +268,11 @@ async def calculate(
 
     return ImportDutyResponse(
         destination=dest, origin=origin, status=status,  # type: ignore[arg-type]
-        tariff=_line_out(line, dest) if line else None,
+        tariff=_line_out(line, dest),
         currency=currency, customs_value=value, conversion=conversion,
-        duty_measure=_measure_out(measure) if measure else None,
+        duty_measure=_measure_out(measure),
         duty_rate=rate, duty_amount=duty, duty_unrounded=duty_unrounded,
         import_vat=import_vat, total_taxes=total_taxes, landed_value=landed,
-        steps=steps, notes=notes + (line.coverage_notes if line else []),
+        steps=steps, notes=notes + line.coverage_notes,
         assumptions=ASSUMPTIONS, disclaimer=DISCLAIMER,
     )

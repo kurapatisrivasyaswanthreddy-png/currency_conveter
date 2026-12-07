@@ -6,24 +6,20 @@ from datetime import datetime
 from decimal import Decimal
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from app.schemas.currency import ConversionResponse, SourceInfo
 from app.services.conversion import MAX_AMOUNT
 
 
 class TotalCostRequest(BaseModel):
+    # Only official rates are used: unknown fields (e.g. an old "manual_tax_rate") are refused.
+    model_config = ConfigDict(extra="forbid")
+
     amount: Decimal = Field(gt=0, le=MAX_AMOUNT, decimal_places=8, examples=["1000"])
     from_country: str = Field(min_length=2, max_length=2, examples=["US"])
     to_country: str = Field(min_length=2, max_length=2, examples=["DE"])
     date: Date | None = Field(default=None, description="Optional historical date")
-    manual_tax_rate: Decimal | None = Field(
-        default=None,
-        ge=0,
-        le=100,
-        decimal_places=4,
-        description="Rate in percent typed by the user; used only when no verified source exists",
-    )
 
 
 class CountryRef(BaseModel):
@@ -32,9 +28,9 @@ class CountryRef(BaseModel):
 
 
 class TaxBlock(BaseModel):
-    status: Literal["verified", "user_entered", "unavailable"] = Field(
-        description="verified = official source; user_entered = typed by the user; "
-        "unavailable = not calculated (no estimate is ever used)"
+    status: Literal["verified", "unavailable"] = Field(
+        description="verified = official source; unavailable = no official rate, so no tax is calculated "
+        "(no estimate or user-typed rate is ever used)"
     )
     tax_name: str = Field(examples=["VAT"])
     country: CountryRef
@@ -54,10 +50,10 @@ class TaxBlock(BaseModel):
     )
     retrieved_at: datetime | None = None
     source: SourceInfo | None = None
-    source_type: Literal["live_api", "official_rule", "user"] | None = Field(
+    source_type: Literal["live_api", "official_rule"] | None = Field(
         default=None,
         description="live_api = fetched now from an official API; official_rule = database rule "
-        "checked by GlobeTax against an official publication; user = typed by the user",
+        "checked by GlobeTax against an official publication",
     )
     effective_from: date | None = Field(default=None, description="Date the rate took effect, if known")
     verified_on: date | None = Field(default=None, description="When GlobeTax last checked a stored rule")

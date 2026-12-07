@@ -87,7 +87,7 @@ Analytics covers only currencies with official ECB rates (about 30). Market-rate
 | **Remove tax** from a price that includes it (`T = G × v / (100 + v)`, `N = G − T`) | ✅ |
 | Rates only from official sources: 27 EU countries live (TEDB), 39 others from the `tax_rules` database | ✅ |
 | **Other official rates** (reduced / zero / higher) per country, only where the official source states them; you pick the one for your product | ✅ |
-| Your own rate for countries without a verified rate (or to override), always labelled "not verified" | ✅ |
+| Only the country's official tax: no user-typed rates. A country without a verified rate gets no tax calculated (the API refuses typed-rate fields with 422) | ✅ |
 | Calculation in the country's own currency (choice where a country has several), rounded to its ISO 4217 decimals; N + T = G exactly; exact unrounded values shown | ✅ |
 | Step-by-step explanation, source link, in-force date, check date, partial-coverage and re-check warnings | ✅ |
 | Optional past date (uses the rate in force on that date; future dates refused) | ✅ |
@@ -108,7 +108,7 @@ Analytics covers only currencies with official ECB rates (about 30). Market-rate
 | UK import VAT `IV = (V + D) × v / 100` (GOV.UK rule), rate taken from the tariff's VAT measure for the code | ✅ |
 | UK preferential rates applied only when you tick "claim" (rules of origin), never quotas or additional-code measures | ✅ |
 | Customs value in another currency converted first (ECB or labelled market rate) | ✅ |
-| Other destinations: no duty estimated; you may type a rate, labelled "your own, not verified" | ✅ |
+| Other destinations: no duty estimated or calculated; user-typed duty rates are not accepted | ✅ |
 | Not included (and said so): anti-dumping/additional duties, US Chapter 99 duties, excise, fees | ✅ |
 | `GET /api/tariff/search`, `GET /api/tariff/{destination}/{code}`, `POST /api/import-duty/calculate` | ✅ |
 
@@ -209,7 +209,7 @@ globetax/
 │       ├── test_total_cost.py    ← converted + tax = total, every tax source
 │       ├── test_analytics.py     ← historical-rate retrieval, monthly values, statistics, validation
 │       ├── test_database.py      ← migrations, seeding, constraints, database endpoints (Phase 3)
-│       ├── test_vat.py           ← add/remove tax, official other rates, own rate, rounding (Phase 4)
+│       ├── test_vat.py           ← add/remove tax, official other rates, typed rates refused, rounding (Phase 4)
 │       ├── tariff_mocks.py       ← MOCK UK/US tariff responses (tests only)
 │       ├── test_import_duty.py   ← code search, measures, duty, UK import VAT, preferences (Phase 5)
 │       ├── test_system.py        ← source monitoring and freshness (Phase 8)
@@ -394,14 +394,14 @@ Open **http://localhost:5173**.
 |---|---|---|
 | T0 | Open the page, type `100`, **Calculate** | Source United States → destination Germany, "cross-border". 100 USD converted to EUR with the official ECB rate (step 1), then German VAT 19% on the EUR amount. A "Source country: United States" box says its tax is not added and no export rule is verified. |
 | T0b | Set **Source country** to United Arab Emirates, currency EUR, **Calculate** | Green box: the UAE official source lists 0% for exports. |
-| T1 | Set **Source country** = **Destination country** = Germany | "Domestic sale in Germany"; "Without tax" selected; rates **19% Standard rate** and **7% Reduced rate** (official, live), "My own rate"; an "Official rates: Germany" card with the TEDB source. |
+| T1 | Set **Source country** = **Destination country** = Germany | "Domestic sale in Germany"; "Without tax" selected; rates **19% Standard rate** and **7% Reduced rate** (official, live); an "Official rates: Germany" card with the TEDB source. |
 | T2 | Type `100`, press **Calculate** | Price without tax 100 EUR, VAT 19% = **19.00 EUR**, price with tax **119.00 EUR**, three steps. |
 | T3 | Pick **Switzerland** as source and destination, choose **Including tax**, type `100`, **Calculate** | Net **92.51 CHF** (exact 92.5069…), VAT 8.1% **7.49 CHF** (exact 7.4930…), gross 100 CHF. Step 2 shows `100 × 8.1 / 108.1`. |
 | T4 | Choose the **2.6%** rate, **Calculate** | "Official rate: Reduced rate (e.g. food, medicines)"; tax 2.53 CHF. |
-| T5 | Pick **Albania** | Amber note: no verified rate, nothing estimated; only "My own rate" is offered. Type `20`, amount `1000`, **Calculate** → amber "Your own rate, not verified", 200.00 ALL tax. |
+| T5 | Pick **Albania** | Amber note: no verified rate, so no tax is calculated. No rate is offered and **Calculate** is disabled. |
 | T6 | Pick **Japan**, amount `1001`, **Calculate** | Tax **100 JPY**, no decimals; the step says "rounded to 0 decimal places for JPY". |
 | T7 | Pick **Panama** | Currency box offers PAB and USD. |
-| T8 | Pick **United States** | "No national VAT/GST, according to the official source"; you may type your sales-tax rate. |
+| T8 | Pick **United States** | "No national VAT/GST, according to the official source"; **Calculate** is disabled (state sales taxes are not national tax). |
 
 **Import duty page (Phase 5):** click **Import duty** (http://localhost:5173/import-duty). Rates are live,
 so the exact numbers may differ from these (checked 7 Dec 2026).
@@ -413,7 +413,7 @@ so the exact numbers may differ from these (checked 7 Dec 2026).
 | D3 | Customs value `1000`, **Calculate** | Duty 12% = **120.00 GBP**, import VAT 20% on 1,120.00 = **224.00 GBP**, total import taxes 344.00, value after import taxes **1,344.00 GBP**; 4 steps. |
 | D4 | Change origin to Germany, tick **Claim a preferential rate**, **Calculate** | "Preferential rate claimed: 0.00 % (European Union)"; duty 0.00, import VAT 200.00. |
 | D5 | Destination United States, type code `6109100004`, value `1000`, **Calculate** | General rate 16.5% → **165.00 USD**; note that the US has no national VAT and that Chapter 99 duties are not included. |
-| D6 | Destination Germany | Amber note: no official tariff connected; only "Duty rate (your own, not verified)". Type `12` → "Your own rate, not verified", 120.00 EUR. |
+| D6 | Destination Germany | Amber note: no official tariff connected, so no duty is calculated; there is no rate box and **Calculate** is disabled. |
 
 **Transparency page (Phase 8):** click **Transparency** (http://localhost:5173/transparency).
 
@@ -436,7 +436,7 @@ so the exact numbers may differ from these (checked 7 Dec 2026).
 | # | Do this | Expected result |
 |---|---|---|
 | H1 | Do one calculation each on Converter, Tax, Import duty and Compare, then open **History** | 4 entries under "Today", newest first, each with its summary, rate date and source. Filter chips show the counts. |
-| H2 | On the Tax entry (e.g. made with "My own rate" 18%), press **Open** | The Tax page opens with the same countries, amount and "My own rate 18" selected, plus a blue note "Inputs loaded from your history…". |
+| H2 | On the Tax entry (e.g. made with the Swiss 2.6% rate), press **Open** | The Tax page opens with the same countries, amount and the 2.6% official rate selected, plus a blue note "Inputs loaded from your history…". |
 | H3 | Press the delete (bin) icon on one entry | It disappears; the others stay. |
 | H4 | Press **Clear all** and confirm | "No calculations yet." |
 
@@ -469,9 +469,9 @@ Invoke-RestMethod -Method Post http://127.0.0.1:8000/api/total-cost/calculate -C
 ```
 
 `POST /api/total-cost/calculate` body fields: `amount`, `from_country`, `to_country` (ISO 2-letter codes),
-optional `date` (YYYY-MM-DD) and optional `manual_tax_rate` (percent; used **only** when no verified
-source exists). Response: `conversion` (same as `/api/convert`), `tax` (status `verified` /
-`user_entered` / `unavailable`, rate, source, dates, calculation), `total`, `assumptions`, `disclaimer`.
+optional `date` (YYYY-MM-DD). Only the destination's official tax is used; any other field (such as
+a typed tax rate) is refused with 422. Response: `conversion` (same as `/api/convert`), `tax` (status
+`verified` / `unavailable`, rate, source, dates, calculation), `total`, `assumptions`, `disclaimer`.
 (In Windows PowerShell use `curl.exe` instead of `curl`, or open the URLs in a browser.)
 
 `POST /api/vat/calculate` (Phase 4) body fields:
@@ -483,25 +483,26 @@ source exists). Response: `conversion` (same as `/api/convert`), `tax` (status `
 | `amount_currency` | no (default: source country's currency) | Currency of `amount`; one of the two countries' currencies. Converted into the tax currency first if different |
 | `amount` | yes | Positive decimal string, up to 8 decimals |
 | `mode` | no (default `add`) | `add`: amount is without tax, tax is added. `remove`: amount includes tax, tax is taken out |
-| `rate_choice` | no (default `standard`) | `standard` (official standard rate), `other` (one of the official other rates, given in `rate`), `custom` (your own rate in `rate`, labelled `user_entered`) |
-| `rate` | for `other` / `custom` | Percent, e.g. `"2.6"`. For `other` it must be one of the official rates, or the request is refused |
+| `rate_choice` | no (default `standard`) | `standard` (official standard rate), `other` (one of the official other rates, given in `rate`). Typed rates are not accepted |
+| `rate` | for `other` | Percent, e.g. `"2.6"`. It must be one of the official rates, or the request is refused |
 | `currency` | no | One of the country's currencies (default: its main currency) |
 | `date` | no | Rate in force on that date (not in the future) |
 
 Response: `from_country`, `to_country`, `cross_border`, `conversion` (same as `/api/convert`, or
 null), `origin` (`domestic` / `export_zero_rated` / `not_verified`, with a summary and the source
 country's rates), `notes`, `net`, `tax`, `gross`, `tax_unrounded`, `net_unrounded` (remove mode), `status`
-(`verified` / `user_entered`), `rate`, `rate_label`, `steps`, `rates` (same as
+(always `verified`), `rate`, `rate_label`, `steps`, `rates` (same as
 `GET /api/vat/rates/{country}`: status, standard rate, `options`, source, dates, coverage),
 `assumptions`, `disclaimer`. If the country has no verified rate, `standard` / `other` are refused
-with a clear message: choose `custom` to type a rate.
+with a clear message (400): no tax is calculated for that country.
 
 `POST /api/import-duty/calculate` (Phase 5) body fields: `destination` and `origin` (ISO 2-letter
 codes), `hs_code` (UK: 10 digits; US: 8 or 10 digits; find it with `GET /api/tariff/search`),
 `customs_value`, optional `value_currency` (converted to the destination currency if different),
-`claim_preference` (UK: use a published preference for the origin), `manual_duty_rate` (only for
-destinations without a connected tariff; labelled `user_entered`) and `date` (UK only). Response:
-`status` (`calculated` / `not_calculated` for per-kg or mixed duties / `user_entered`), `tariff`
+`claim_preference` (UK: use a published preference for the origin) and `date` (UK only). Other
+destinations are refused (no official tariff connected, so no duty is calculated), and a typed
+duty rate is refused with 422. Response: `status` (`calculated` / `not_calculated` for per-kg or
+mixed duties), `tariff`
 (all measures with source link), `duty_measure`, `duty_rate`, `duty_amount`, `import_vat` (UK),
 `total_taxes`, `landed_value`, `steps`, `notes`, `assumptions`.
 
@@ -621,7 +622,7 @@ The running application never uses them; it always calls the real API.
 | `npm install` errors on Ubuntu with EACCES | Global npm permission issue | Never use `sudo npm install` in the project; delete `node_modules` and run `npm install` as your user |
 | Styles missing (plain HTML) | Dev server started before install | Stop it, run `npm install`, run `npm run dev` again |
 | Backend code changed but the app still behaves the old way (Windows) | uvicorn's auto-reload sometimes keeps the old process while the browser holds a connection | Stop the backend with Ctrl + C and start it again |
-| "Could not get the verified VAT rate" | The European Commission service is slow or down | Retry later; conversion still works. You can enter a rate yourself meanwhile |
+| "Could not get the verified VAT rate" | The European Commission service is slow or down | Retry later; conversion still works (without tax) meanwhile |
 | Rate date is a few days old | Weekend or holiday: the ECB publishes only on working days | Expected behaviour; the date shown is the one the rate applies to |
 | Analytics says "ECB reference rates … do not cover: NGN" | Historical analytics only has ECB currencies | Expected: pick an ECB currency. The converter still handles NGN with market rates |
 | Analytics chart starts a day or two before the chosen date | The chosen start was a weekend/holiday | Expected: the note under the chart says which published rate was used |
@@ -738,7 +739,7 @@ uses each currency's decimal places from the SIX ISO 4217 list (e.g. VND 0, KWD 
    rates are stored only where the same official source states them, each with a short label
    (e.g. Switzerland 2.6% "food, medicines", 3.8% "accommodation"). The Tax page lets the user
    pick one; GlobeTax never decides which product gets which rate.
-3. **Any other country:** tax is "not available", unless the user types a rate (shown as unverified).
+3. **Any other country:** tax is "not available" and no tax is calculated. User-typed rates are not accepted.
    **No estimated or third-party rates are used.** (PwC reference rates were removed on
    2026-12-06 at the user's request: only exact rates from official sources are applied.)
 
@@ -760,8 +761,8 @@ standard rate, applied to the converted amount treated as a net price. On the **
 Customs duty is on the **Import duty** page (Phase 5, UK and US). Exemptions, reverse charge and
 fees come in later phases.
 
-GlobeTax always says which source a number came from: ECB or market rate; EU TEDB, official
-rule, or user-entered tax. Every amount is shown rounded to the currency's decimal places **and**
+GlobeTax always says which source a number came from: ECB or market rate; EU TEDB or official
+rule (never a user-typed rate). Every amount is shown rounded to the currency's decimal places **and**
 as its exact unrounded value (e.g. `1,143.01 EUR`, exact `1143.0050304`).
 
 ---

@@ -17,18 +17,9 @@ const EARLIEST_DATE = "1999-01-04"; // start of the ECB reference-rate series
 const DEFAULT_FROM = "US";
 const DEFAULT_TO = "DE";
 
-/** "18" or "18.5" -> same string; "" -> undefined; anything else -> null (invalid). */
-function parseRate(raw: string): string | undefined | null {
-  const v = raw.trim().replace("%", "");
-  if (v === "") return undefined;
-  if (!/^\d{1,3}(\.\d{1,4})?$/.test(v) || Number(v) > 100) return null;
-  return v;
-}
-
 export function ConverterPage() {
   const amountId = useId();
   const dateId = useId();
-  const rateId = useId();
   const countries = useCountries();
   const list = countries.data?.countries ?? [];
   const available = list.filter((c) => c.rate_available);
@@ -40,7 +31,6 @@ export function ConverterPage() {
   const [amountInput, setAmountInput] = useState(saved?.amount ?? "");
   const [showDate, setShowDate] = useState(!!saved?.date);
   const [date, setDate] = useState(saved?.date ?? "");
-  const [rateInput, setRateInput] = useState(saved?.manual_tax_rate ?? "");
 
   const [view, setView] = useState<TotalCostResponse | null>(null);
   const [lastRequestKey, setLastRequestKey] = useState("");
@@ -62,9 +52,7 @@ export function ConverterPage() {
   const effectiveDate = showDate ? date : "";
   const taxSource = toCountry?.tax_source ?? null;
   const verifiedTax = taxSource === "eu_tedb" || taxSource === "official_rule";
-  const manualRate = verifiedTax ? undefined : parseRate(rateInput);
-  const rateInvalid = manualRate === null;
-  const requestKey = `${fromCode}|${toCode}|${amount}|${effectiveDate}|${manualRate ?? ""}`;
+  const requestKey = `${fromCode}|${toCode}|${amount}|${effectiveDate}`;
 
   const amountError =
     amountInput.trim() === ""
@@ -77,7 +65,7 @@ export function ConverterPage() {
     e?.preventDefault();
     setTouched(true);
     // The To country may lack an exchange rate: its tax is then applied without converting.
-    if (amountError || rateInvalid || !fromCountry?.rate_currency || !toCountry || !amount) return;
+    if (amountError || !fromCountry?.rate_currency || !toCountry || !amount) return;
 
     setLoading(true);
     setError(null);
@@ -87,7 +75,6 @@ export function ConverterPage() {
         from_country: fromCountry.code,
         to_country: toCountry.code,
         date: effectiveDate || undefined,
-        manual_tax_rate: manualRate ?? undefined,
       };
       const result = await api.totalCost(req);
       setView(result);
@@ -195,7 +182,7 @@ export function ConverterPage() {
               </p>
             )}
 
-            {/* Tax: verified source, or an optional user-entered rate */}
+            {/* Tax: only the country's official rate is used */}
             {toCountry &&
               (verifiedTax ? (
                 <p className="flex items-start gap-2 rounded-xl border border-teal-200 bg-teal-50 px-3 py-2.5 text-sm text-teal-900">
@@ -207,33 +194,16 @@ export function ConverterPage() {
                   </span>
                 </p>
               ) : (
-                <div className="rounded-xl border border-amber-200 bg-amber-50 p-3">
-                  <label htmlFor={rateId} className="block text-sm font-medium text-amber-900">
-                    {taxSource === "no_national_tax" ? "Sales-tax rate" : "Tax rate"} for {toCountry.name}{" "}
-                    <span className="font-normal">(optional, %)</span>
-                  </label>
-                  <p className="mt-0.5 text-xs text-amber-800">
+                <p className="flex items-start gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-700">
+                  <Info className="mt-0.5 size-4 shrink-0 text-blue-700" aria-hidden />
+                  <span>
                     {taxSource === "no_national_tax"
                       ? toCountry.code === "US"
-                        ? "The United States has no national VAT or sales tax; states and cities set their own sales tax. "
-                        : `${toCountry.name} has no national VAT or GST. Local or special taxes may still apply. `
-                      : `GlobeTax has no verified official tax rate for ${toCountry.name} yet, so it does not estimate one. `}
-                    If you know the rate, enter it. It will be marked as your own, unverified rate.
-                  </p>
-                  <input
-                    id={rateId}
-                    className={`input mt-2 h-11 w-36 bg-white tabular-nums ${rateInvalid ? "border-red-400" : ""}`}
-                    inputMode="decimal"
-                    autoComplete="off"
-                    placeholder="e.g. 18"
-                    value={rateInput}
-                    onChange={(e) => setRateInput(e.target.value)}
-                    aria-invalid={rateInvalid}
-                  />
-                  {rateInvalid && touched && (
-                    <p className="mt-1 text-xs text-red-700">Enter a number between 0 and 100 (up to 4 decimals).</p>
-                  )}
-                </div>
+                        ? "The United States has no national VAT or sales tax (states and cities set their own), so no national tax is added."
+                        : `${toCountry.name} has no national VAT or GST, so no national tax is added. Local or special taxes may still apply.`
+                      : `GlobeTax has no verified official tax rate for ${toCountry.name} yet. Only official country rates are used, so no tax is calculated.`}
+                  </span>
+                </p>
               ))}
 
             {/* Optional historical date */}
@@ -350,7 +320,7 @@ export function ConverterPage() {
                   Destination tax is verified for {countries.data.tax_verified_count} countries: the 27 EU countries
                   live from the European Commission's TEDB, and the others from official government publications
                   (each result shows its source link and check date). No estimated or third-party rates are used:
-                  other countries get no tax unless you enter a rate yourself. See the{" "}
+                  other countries get no tax, and you cannot type your own rate. See the{" "}
                   <Link to="/countries" className="font-medium text-blue-700 hover:underline">
                     Countries
                   </Link>{" "}

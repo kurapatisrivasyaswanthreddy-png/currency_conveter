@@ -11,7 +11,7 @@ guessed: exports are shown as 0% only where its official source says so.
 Rates come from the same verified sources as the converter: the 27 EU countries live from
 the European Commission (TEDB), other countries from the tax_rules database (each rule
 checked against an official government publication). Where no verified rate exists,
-nothing is estimated: the user may type a rate, which is labelled as unverified.
+nothing is estimated and no tax is calculated; user-typed rates are not accepted.
 
     add:     T = N × v / 100           G = N + T
     remove:  T = G × v / (100 + v)     N = G − T
@@ -128,7 +128,7 @@ async def rates_for(code: str, on: date, tedb: eu_vat.TedbClient) -> VatRatesRes
             status="unavailable", tax_name=None, standard_rate=None, options=[],
             reason=(
                 f"GlobeTax has no verified official tax rate for {country['name']} yet, so it does not "
-                "estimate one. You can type a rate yourself (it will be labelled as unverified)."
+                "estimate one and no tax is calculated."
             ),
             **common,
         )
@@ -159,7 +159,7 @@ async def rates_for(code: str, on: date, tedb: eu_vat.TedbClient) -> VatRatesRes
             why = f"was only confirmed until {rule.valid_until.isoformat()} (temporary rate)"  # type: ignore[union-attr]
         return VatRatesResponse(
             status="unavailable", standard_rate=None, options=[],
-            reason=f"GlobeTax's stored rate for {country['name']} {why}. You can type a rate yourself.",
+            reason=f"GlobeTax's stored rate for {country['name']} {why}, so no tax is calculated.",
             **meta, **common,
         )
 
@@ -255,7 +255,7 @@ async def calculate(
     origin = await _origin_info(origin_ref, dest, cross_border, on, tedb)
 
     rate, label, status = _pick_rate(body, rates)
-    tax_name = rates.tax_name if status == "verified" and rates.tax_name else "Tax"
+    tax_name = rates.tax_name or "Tax"
     places, _ = minor_units(currency)
     rounding = f"rounded to {places} decimal place{'s' if places != 1 else ''} for {currency}, half up"
     v = plain(rate)
@@ -263,11 +263,7 @@ async def calculate(
     rate_step = Step(
         title="Rate",
         formula="v",
-        calculation=(
-            f"{v}% ({label}, {rates.source.name if rates.source else ''})"
-            if status == "verified"
-            else f"{v}% (entered by you, not verified)"
-        ),
+        calculation=f"{v}% ({label}, {rates.source.name if rates.source else ''})",
     )
     conv_steps = []
     if conversion is not None:
@@ -365,17 +361,11 @@ async def _origin_info(
 
 
 def _pick_rate(body: VatCalculateRequest, rates: VatRatesResponse) -> tuple[Decimal, str, str]:
-    """(rate, label, status) for the user's choice. Never falls back to a guess."""
-    if body.rate_choice == "custom":
-        if body.rate is None:
-            raise InvalidRequestError("Type the rate to use (custom rate).", details={"field": "rate"})
-        return body.rate, "Rate entered by you", "user_entered"
-
+    """(rate, label, status) for the user's choice. Only the country's official rates; never a guess."""
     if rates.status != "verified":
         raise InvalidRequestError(
-            (rates.reason or f"No verified rate for {rates.country.name}.")
-            + " Choose 'custom' to type a rate.",
-            details={"field": "rate_choice", "status": rates.status},
+            rates.reason or f"No verified official rate for {rates.country.name}, so no tax is calculated.",
+            details={"field": "to_country", "status": rates.status},
         )
 
     if body.rate_choice == "standard":
@@ -389,6 +379,6 @@ def _pick_rate(body: VatCalculateRequest, rates: VatRatesResponse) -> tuple[Deci
     allowed = ", ".join(f"{plain(o.rate)}%" for o in rates.options if o.kind == "other") or "none"
     raise InvalidRequestError(
         f"{plain(body.rate)}% is not one of the official rates for {rates.country.name} "
-        f"(other rates: {allowed}). Choose 'custom' to use it as your own rate.",
+        f"(other rates: {allowed}). Only the country's official rates can be used.",
         details={"field": "rate"},
     )

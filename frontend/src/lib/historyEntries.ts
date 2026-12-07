@@ -24,7 +24,7 @@ export function recordConvert(req: TotalCostRequest, r: TotalCostResponse) {
   const tax =
     r.tax.status === "unavailable"
       ? "tax not included"
-      : `${r.tax.tax_name} ${pct(r.tax.rate ?? "")}${r.tax.status === "user_entered" ? " (your own rate)" : ""}`;
+      : `${r.tax.tax_name} ${pct(r.tax.rate ?? "")}`;
   addHistory({
     kind: "convert",
     request: req,
@@ -44,10 +44,9 @@ export function recordTax(req: VatCalculateRequest, r: VatCalculateResponse) {
     title: `${r.from_country.name} → ${r.to_country.name}`,
     summary:
       `${r.mode === "add" ? "Without tax" : "Including tax"} ${money(r.amount, r.amount_currency)}: ` +
-      `${r.tax_name} ${pct(r.rate)} = ${money(r.tax, r.currency)}, with tax ${money(r.gross, r.currency)}` +
-      (r.status === "user_entered" ? " (your own rate)" : ""),
+      `${r.tax_name} ${pct(r.rate)} = ${money(r.tax, r.currency)}, with tax ${money(r.gross, r.currency)}`,
     details: [
-      r.status === "verified" ? `Rate: ${r.rate_label}${r.rates.source ? ` (${r.rates.source.name})` : ""}` : "Rate entered by you, not verified",
+      `Rate: ${r.rate_label}${r.rates.source ? ` (${r.rates.source.name})` : ""}`,
       r.conversion ? rateLine(r.conversion.rate_kind, r.conversion.rate_date, r.conversion.source.name) : "",
     ].filter(Boolean),
   });
@@ -60,8 +59,7 @@ export function recordDuty(req: ImportDutyRequest, r: ImportDutyResponse) {
       ? `Duty "${r.duty_measure?.expression}" (not a percentage, no amount calculated)`
       : `Value ${money(r.customs_value, cur)}: duty ${money(r.duty_amount ?? "0", cur)} (${pct(r.duty_rate ?? "")})` +
         (r.import_vat ? ` + import VAT ${money(r.import_vat.amount, cur)}` : "") +
-        ` = ${money(r.landed_value ?? "", cur)}` +
-        (r.status === "user_entered" ? " (your own duty rate)" : "");
+        ` = ${money(r.landed_value ?? "", cur)}`;
   addHistory({
     kind: "duty",
     request: req,

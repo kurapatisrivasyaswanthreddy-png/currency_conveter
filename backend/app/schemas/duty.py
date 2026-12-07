@@ -6,7 +6,7 @@ from datetime import datetime
 from decimal import Decimal
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from app.schemas.currency import ConversionResponse, SourceInfo
 from app.schemas.total_cost import CountryRef
@@ -50,9 +50,12 @@ class TariffLineOut(BaseModel):
 
 
 class ImportDutyRequest(BaseModel):
+    # Only official tariffs are used: unknown fields (e.g. an old "manual_duty_rate") are refused.
+    model_config = ConfigDict(extra="forbid")
+
     destination: str = Field(min_length=2, max_length=2, examples=["GB"], description="Importing country")
     origin: str = Field(min_length=2, max_length=2, examples=["CN"], description="Country the goods come from")
-    hs_code: str | None = Field(default=None, max_length=20, examples=["6109100010"])
+    hs_code: str = Field(min_length=4, max_length=20, examples=["6109100010"])
     customs_value: Decimal = Field(gt=0, le=MAX_AMOUNT, decimal_places=8, examples=["1000"])
     value_currency: str | None = Field(
         default=None, min_length=3, max_length=3,
@@ -60,10 +63,6 @@ class ImportDutyRequest(BaseModel):
     )
     claim_preference: bool = Field(
         default=False, description="Use a preferential rate for the origin, if the official tariff has one"
-    )
-    manual_duty_rate: Decimal | None = Field(
-        default=None, ge=0, le=1000, decimal_places=4,
-        description="Your own duty rate in percent, for destinations without a connected official tariff",
     )
     date: Date | None = Field(default=None, description="Tariff on this date (UK only; default today)")
 
@@ -79,11 +78,11 @@ class ImportVat(BaseModel):
 class ImportDutyResponse(BaseModel):
     destination: CountryRef
     origin: CountryRef
-    status: Literal["calculated", "not_calculated", "user_entered"] = Field(
+    status: Literal["calculated", "not_calculated"] = Field(
         description="calculated = official ad-valorem rate applied; not_calculated = the official duty "
-        "is specific/compound (shown, not converted); user_entered = your own rate"
+        "is specific/compound (shown, not converted)"
     )
-    tariff: TariffLineOut | None
+    tariff: TariffLineOut
     currency: str
     customs_value: Decimal = Field(description="V, in the destination currency")
     conversion: ConversionResponse | None = None

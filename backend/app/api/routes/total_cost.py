@@ -6,8 +6,8 @@ Steps
   3. Look up the destination country's standard VAT rate from a verified source
      (EU TEDB live for the 27 EU member states, else the rule in force on that date in
      the tax_rules database table, each checked against an official publication). If
-     there is none, use a rate the user typed (clearly labelled), or report the tax as
-     unavailable. Never guess, and never use third-party estimates.
+     there is none, report the tax as unavailable. Only the country's official tax is
+     used: never a guess, a third-party estimate or a user-typed rate.
   4. T = B × v / 100 and Total = B + T, with every step explained.
 """
 
@@ -144,12 +144,9 @@ async def _tax_block(tedb, to_ref, currency, base, situation_on, body) -> TaxBlo
             rates = await tedb.get_vat_rates(to_ref.code, situation_on)
         except GlobeTaxError as exc:
             logger.warning("VAT lookup failed for %s: %s", to_ref.code, exc.message)
-            reason = f"Could not get the verified VAT rate: {exc.message}"
-            if body.manual_tax_rate is not None:
-                return _user_entered(body, base, common, extra_reason=reason)
             return TaxBlock(
-                status="unavailable", tax_name="VAT", rate=None, taxable_amount=None,
-                tax_amount=None, reason=reason + " Try again, or enter a rate yourself.", **common,
+                status="unavailable", tax_name="VAT", rate=None, taxable_amount=None, tax_amount=None,
+                reason=f"Could not get the verified VAT rate: {exc.message} Please try again.", **common,
             )
 
         result = calculate_vat(base, rates.standard_rate, currency)
@@ -177,22 +174,16 @@ async def _tax_block(tedb, to_ref, currency, base, situation_on, body) -> TaxBlo
 
     rule = tax_rules.get_rule(to_ref.code, situation_on)
     if rule is not None:
-        block = _from_rule(rule, base, currency, situation_on, common)
-        # e.g. US (no national tax): the user may still enter their state/local sales-tax rate.
-        if block.status == "unavailable" and body.manual_tax_rate is not None:
-            return _user_entered(body, base, common, extra_reason=block.reason or "")
-        return block
+        return _from_rule(rule, base, currency, situation_on, common)
 
-    reason = (
-        f"GlobeTax has no verified official tax rate for {to_ref.name} yet, so no tax is "
-        "estimated. Verified rates: 27 EU countries (live, European Commission) and "
-        f"{tax_rules.standard_rule_count()} other countries (official government publications)."
-    )
-    if body.manual_tax_rate is not None:
-        return _user_entered(body, base, common, extra_reason=reason)
     return TaxBlock(
         status="unavailable", tax_name="Tax", rate=None, taxable_amount=None, tax_amount=None,
-        reason=reason + " You can enter a rate yourself.", **common,
+        reason=(
+            f"GlobeTax has no verified official tax rate for {to_ref.name} yet, so no tax is "
+            "calculated. Verified rates: 27 EU countries (live, European Commission) and "
+            f"{tax_rules.standard_rule_count()} other countries (official government publications)."
+        ),
+        **common,
     )
 
 
@@ -251,22 +242,5 @@ def _from_rule(rule: tax_rules.TaxRule, base, currency, situation_on, common) ->
         tax_amount_unrounded=result.tax_unrounded,
         calculation=explain_tax(result),
         **meta,
-        **common,
-    )
-
-
-def _user_entered(body, base, common, extra_reason: str) -> TaxBlock:
-    result = calculate_vat(base, body.manual_tax_rate, common["currency"])
-    return TaxBlock(
-        status="user_entered",
-        tax_name="Tax",
-        rate=result.rate,
-        rate_type="user-entered",
-        source_type="user",
-        taxable_amount=result.taxable_amount,
-        tax_amount=result.tax_amount,
-        tax_amount_unrounded=result.tax_unrounded,
-        calculation=explain_tax(result),
-        reason=extra_reason + " The rate used was entered by you and has not been verified.",
         **common,
     )
