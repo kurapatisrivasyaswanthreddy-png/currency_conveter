@@ -10,6 +10,8 @@ Phase 8 (data freshness & source monitoring) and Phase 9 (multi-country comparis
 
 > GlobeTax gives estimates for information only. It is not financial, legal or tax advice.
 
+What changed and when: see [CHANGELOG.md](CHANGELOG.md).
+
 ---
 
 ## Phase 1 status
@@ -140,6 +142,7 @@ Analytics covers only currencies with official ECB rates (about 30). Market-rate
 ```
 globetax/
 ├── README.md                     ← this file
+├── CHANGELOG.md                  ← change history by phase, with Git commit codes
 ├── .gitignore
 ├── start-dev.ps1                 ← Windows: install (first time) + start both servers
 ├── start-dev.sh                  ← Ubuntu: install (first time) + start both servers
