@@ -5,6 +5,11 @@ Newest first. Each entry lists the Git commits it covers; see the full details o
 
 ## 2026-12-07
 
+### Easier navigation (`b5dc54d`)
+- Top menu no longer cut off on laptop screens (all 8 pages visible from 768 px wide; one row from 1280 px).
+- Phones: a menu button showing the current page opens all pages in a 2-column grid and closes after a choice.
+- Each page has its own browser-tab title (e.g. "History · GlobeTax"); a "Skip to content" link for keyboard users.
+
 ### Only official country tax
 - User-typed tax and duty rates removed everywhere (Converter, Tax, Import duty). Only the country's official
   rate is used; a country without one gets no tax or duty calculated, and its Calculate button is disabled.
