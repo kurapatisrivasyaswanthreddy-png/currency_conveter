@@ -9,3 +9,6 @@
 
 [build.environment]
   NODE_VERSION = "22"
+  # The GlobeTax API on Railway (/api/* is forwarded here). Not a secret: it is a public address.
+  # A value set in the Netlify dashboard overrides this one.
+  API_ORIGIN = "https://globetax-production-44478a96.up.railway.app"
