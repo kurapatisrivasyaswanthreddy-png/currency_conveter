@@ -1,0 +1,17 @@
+# Files NOT uploaded to Railway (the API needs only app/, migrations/, alembic.ini,
+# requirements.txt, railway.json and .python-version). The website is hosted on Netlify.
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+tests/
+scripts/
+*.db
+*.db-journal
+.env
+.env.*
+requirements-dev.txt
+pytest.ini
+frontend_dist/
+.vercel/
