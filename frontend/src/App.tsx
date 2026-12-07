@@ -3,6 +3,7 @@ import { BrowserRouter, Route, Routes } from "react-router-dom";
 
 import { Layout } from "./components/Layout";
 import { ConverterPage } from "./pages/ConverterPage";
+import { ComparePage } from "./pages/ComparePage";
 import { CountriesPage } from "./pages/CountriesPage";
 import { ImportDutyPage } from "./pages/ImportDutyPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
@@ -30,6 +31,7 @@ export default function App() {
           <Route path="tax" element={<TaxPage />} />
           <Route path="import-duty" element={<ImportDutyPage />} />
           <Route path="transparency" element={<TransparencyPage />} />
+          <Route path="compare" element={<ComparePage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Routes>

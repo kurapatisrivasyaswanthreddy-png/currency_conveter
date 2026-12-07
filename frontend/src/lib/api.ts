@@ -461,6 +461,55 @@ export interface CheckResponse {
   notes: string[];
 }
 
+// ---- Phase 9: multi-country comparison ----
+
+export interface CompareRequest {
+  amount: string;
+  from_country: string;
+  to_countries: string[];
+  hs_codes?: Record<string, string>;
+  date?: string;
+}
+
+export interface CompareRow {
+  country: CountryRef;
+  currency: string | null;
+  converted: boolean;
+  rate: string | null;
+  rate_kind: "central_bank_reference" | "market" | "same_currency" | null;
+  rate_date: string | null;
+  base: string | null;
+  tax_status: "verified" | "no_national_tax" | "unavailable" | "replaced_by_import_vat";
+  tax_name: string | null;
+  tax_rate: string | null;
+  tax_amount: string | null;
+  tax_source: string | null;
+  duty_status: "not_requested" | "calculated" | "not_calculated" | "unavailable";
+  duty_code: string | null;
+  duty_rate: string | null;
+  duty_amount: string | null;
+  duty_expression: string | null;
+  import_vat_rate: string | null;
+  import_vat_amount: string | null;
+  total: string | null;
+  total_in_source: string | null;
+  complete: boolean;
+  rank: number | null;
+  issues: string[];
+}
+
+export interface CompareResponse {
+  amount: string;
+  from_country: CountryRef;
+  source_currency: string;
+  date: string | null;
+  rows: CompareRow[];
+  ranked: number;
+  notes: string[];
+  assumptions: string[];
+  disclaimer: string;
+}
+
 /** An error with a user-readable message. `code` matches the backend error codes. */
 export class ApiError extends Error {
   readonly code: string;
@@ -607,6 +656,8 @@ export const api = {
   systemSources: (signal?: AbortSignal) => get<SourcesResponse>("/api/system/sources", {}, signal),
 
   systemCheck: (signal?: AbortSignal) => post<CheckResponse>("/api/system/check", {}, signal),
+
+  compare: (req: CompareRequest, signal?: AbortSignal) => post<CompareResponse>("/api/compare", req, signal),
 };
 
 export function isCancelled(err: unknown): boolean {
