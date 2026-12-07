@@ -1,69 +1,90 @@
-import { ArrowLeftRight, BarChart3, Calculator, Globe2, History, Package, Scale, ShieldCheck } from "lucide-react";
-import type { ComponentType, SVGProps } from "react";
-import { NavLink, Outlet } from "react-router-dom";
+import { ArrowLeftRight, BarChart3, Calculator, Globe2, History, Menu, Package, Scale, ShieldCheck, X } from "lucide-react";
+import { useEffect, useState, type ComponentType, type SVGProps } from "react";
+import { NavLink, Outlet, useLocation } from "react-router-dom";
 
 interface NavItem {
   label: string;
-  to?: string;
-  phase?: number;
+  to: string;
+  /** Browser-tab title for the page */
+  title: string;
   icon: ComponentType<SVGProps<SVGSVGElement>>;
 }
 
-// Modules that are not built yet are shown as disabled with their roadmap phase.
 const NAV: NavItem[] = [
-  { label: "Converter", to: "/", icon: ArrowLeftRight },
-  { label: "Analytics", to: "/analytics", icon: BarChart3 },
-  { label: "Countries", to: "/countries", icon: Globe2 },
-  { label: "Tax", to: "/tax", icon: Calculator },
-  { label: "Import duty", to: "/import-duty", icon: Package },
-  { label: "Compare", to: "/compare", icon: Scale },
-  { label: "Transparency", to: "/transparency", icon: ShieldCheck },
-  { label: "History", to: "/history", icon: History },
+  { label: "Converter", to: "/", title: "Currency converter", icon: ArrowLeftRight },
+  { label: "Analytics", to: "/analytics", title: "Exchange-rate analytics", icon: BarChart3 },
+  { label: "Countries", to: "/countries", title: "Countries and tax rules", icon: Globe2 },
+  { label: "Tax", to: "/tax", title: "VAT / GST calculator", icon: Calculator },
+  { label: "Import duty", to: "/import-duty", title: "Import duty", icon: Package },
+  { label: "Compare", to: "/compare", title: "Compare countries", icon: Scale },
+  { label: "Transparency", to: "/transparency", title: "Data sources", icon: ShieldCheck },
+  { label: "History", to: "/history", title: "History", icon: History },
 ];
 
 export function Layout() {
+  const { pathname } = useLocation();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const current = NAV.find((n) => n.to === pathname);
+
+  // Each page gets its own browser-tab title; the phone menu closes after choosing a page.
+  useEffect(() => {
+    document.title = `${current?.title ?? "Page not found"} · GlobeTax`;
+    setMenuOpen(false);
+    window.scrollTo(0, 0);
+  }, [pathname, current]);
+
   return (
     <div className="flex min-h-screen flex-col">
-      <header className="bg-navy-900 text-white">
-        <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-4 sm:px-6 lg:flex-row lg:items-center lg:justify-between">
-          <NavLink to="/" className="flex items-center gap-2.5 self-start rounded-lg">
-            <span className="grid size-9 place-items-center rounded-lg bg-white/10 ring-1 ring-white/15">
-              <Globe2 className="size-5 text-teal-300" aria-hidden />
-            </span>
-            <span>
-              <span className="block text-lg leading-tight font-semibold tracking-tight">GlobeTax</span>
-              <span className="block text-xs text-slate-300">Explainable cross-border cost intelligence</span>
-            </span>
-          </NavLink>
+      <a
+        href="#main"
+        className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:rounded-lg focus:bg-white focus:px-3 focus:py-2 focus:text-sm focus:text-blue-800"
+      >
+        Skip to content
+      </a>
+      <header className="sticky top-0 z-40 bg-navy-900 md:static xl:sticky text-white shadow-sm">
+        <div className="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-3 sm:px-6 xl:flex-row xl:items-center xl:justify-between xl:py-4">
+          <div className="flex items-center justify-between gap-3">
+            <NavLink to="/" className="flex items-center gap-2.5 rounded-lg">
+              <span className="grid size-9 place-items-center rounded-lg bg-white/10 ring-1 ring-white/15">
+                <Globe2 className="size-5 text-teal-300" aria-hidden />
+              </span>
+              <span>
+                <span className="block text-lg leading-tight font-semibold tracking-tight">GlobeTax</span>
+                <span className="block text-xs text-slate-300">Explainable cross-border cost intelligence</span>
+              </span>
+            </NavLink>
 
-          <nav aria-label="Main" className="-mx-1 overflow-x-auto [scrollbar-width:none]">
-            <ul className="flex gap-1 px-1 text-sm">
-              {NAV.map(({ label, to, phase, icon: Icon }) => (
-                <li key={label}>
-                  {to ? (
-                    <NavLink
-                      to={to}
-                      end
-                      className={({ isActive }) =>
-                        `flex items-center gap-1.5 rounded-lg px-3 py-2 whitespace-nowrap transition-colors ${
-                          isActive ? "bg-white/12 text-white" : "text-slate-300 hover:bg-white/8 hover:text-white"
-                        }`
-                      }
-                    >
-                      <Icon className="size-4" aria-hidden />
-                      {label}
-                    </NavLink>
-                  ) : (
-                    <span
-                      aria-disabled="true"
-                      title={`Planned for Phase ${phase}`}
-                      className="flex cursor-not-allowed items-center gap-1.5 rounded-lg px-3 py-2 whitespace-nowrap text-slate-500"
-                    >
-                      <Icon className="size-4" aria-hidden />
-                      {label}
-                      <span className="rounded bg-white/8 px-1.5 py-0.5 text-[10px] font-medium text-slate-400">P{phase}</span>
-                    </span>
-                  )}
+            {/* Phones: one button shows the current page and opens the full menu */}
+            <button
+              type="button"
+              onClick={() => setMenuOpen((o) => !o)}
+              aria-expanded={menuOpen}
+              aria-controls="main-nav"
+              className="flex h-11 items-center gap-2 rounded-lg bg-white/10 px-3 text-sm font-medium ring-1 ring-white/15 md:hidden"
+            >
+              {menuOpen ? <X className="size-5" aria-hidden /> : <Menu className="size-5" aria-hidden />}
+              {current?.label ?? "Menu"}
+            </button>
+          </div>
+
+          <nav id="main-nav" aria-label="Main" className={`${menuOpen ? "block" : "hidden"} md:block`}>
+            <ul className="grid grid-cols-2 gap-1 pb-1 text-sm md:flex md:flex-wrap md:pb-0 xl:flex-nowrap">
+              {NAV.map(({ label, to, icon: Icon }) => (
+                <li key={to}>
+                  <NavLink
+                    to={to}
+                    end
+                    className={({ isActive }) =>
+                      `flex h-11 items-center gap-1.5 rounded-lg px-3 whitespace-nowrap transition-colors md:h-9 xl:px-2.5 ${
+                        isActive
+                          ? "bg-white/15 font-medium text-white ring-1 ring-white/20"
+                          : "text-slate-300 hover:bg-white/8 hover:text-white"
+                      }`
+                    }
+                  >
+                    <Icon className="size-4" aria-hidden />
+                    {label}
+                  </NavLink>
                 </li>
               ))}
             </ul>
@@ -71,7 +92,7 @@ export function Layout() {
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6">
+      <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6">
         <Outlet />
       </main>
 
