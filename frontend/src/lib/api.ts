@@ -393,6 +393,74 @@ export interface ImportDutyResponse {
   disclaimer: string;
 }
 
+// ---- Phase 8: data freshness ----
+
+export interface SourceStatus {
+  id: string;
+  name: string;
+  url: string;
+  used_for: string;
+  status: "ok" | "error" | "not_used_yet";
+  requests: number;
+  errors: number;
+  last_request_at: string | null;
+  last_success_at: string | null;
+  last_error_at: string | null;
+  last_error: string | null;
+  last_status: number | null;
+  last_latency_ms: number | null;
+}
+
+export interface RuleFreshness {
+  country: string;
+  name: string;
+  tax_name: string;
+  verified_on: string;
+  review_due_on: string;
+  source_name: string;
+  source_url: string;
+}
+
+export interface SourcesResponse {
+  backend_started_at: string;
+  now: string;
+  sources: SourceStatus[];
+  tax_rules: {
+    review_after_days: number;
+    rules: number;
+    countries: number;
+    stale_count: number;
+    oldest_verified_on: string | null;
+    newest_verified_on: string | null;
+    stale: RuleFreshness[];
+    due_within_30_days: RuleFreshness[];
+    eu_note: string;
+  };
+  seed_version: string;
+  seeded_at: string;
+  notes: string[];
+}
+
+export interface ProbeResult {
+  id: string;
+  name: string;
+  ok: boolean;
+  latency_ms: number;
+  detail: string;
+  data_date: string | null;
+  age_days: number | null;
+  freshness: "current" | "older_than_expected" | null;
+  freshness_rule: string | null;
+  error: string | null;
+}
+
+export interface CheckResponse {
+  checked_at: string;
+  all_ok: boolean;
+  results: ProbeResult[];
+  notes: string[];
+}
+
 /** An error with a user-readable message. `code` matches the backend error codes. */
 export class ApiError extends Error {
   readonly code: string;
@@ -535,6 +603,10 @@ export const api = {
 
   importDuty: (req: ImportDutyRequest, signal?: AbortSignal) =>
     post<ImportDutyResponse>("/api/import-duty/calculate", req, signal),
+
+  systemSources: (signal?: AbortSignal) => get<SourcesResponse>("/api/system/sources", {}, signal),
+
+  systemCheck: (signal?: AbortSignal) => post<CheckResponse>("/api/system/check", {}, signal),
 };
 
 export function isCancelled(err: unknown): boolean {

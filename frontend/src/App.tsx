@@ -7,6 +7,7 @@ import { CountriesPage } from "./pages/CountriesPage";
 import { ImportDutyPage } from "./pages/ImportDutyPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
 import { TaxPage } from "./pages/TaxPage";
+import { TransparencyPage } from "./pages/TransparencyPage";
 
 // The analytics page pulls in the charting library, so it is loaded only when opened.
 const AnalyticsPage = lazy(() => import("./pages/AnalyticsPage").then((m) => ({ default: m.AnalyticsPage })));
@@ -28,6 +29,7 @@ export default function App() {
           <Route path="countries" element={<CountriesPage />} />
           <Route path="tax" element={<TaxPage />} />
           <Route path="import-duty" element={<ImportDutyPage />} />
+          <Route path="transparency" element={<TransparencyPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Routes>

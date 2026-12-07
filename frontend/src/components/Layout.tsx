@@ -17,7 +17,7 @@ const NAV: NavItem[] = [
   { label: "Tax", to: "/tax", icon: Calculator },
   { label: "Import duty", to: "/import-duty", icon: Package },
   { label: "Compare", phase: 9, icon: Scale },
-  { label: "Transparency", phase: 8, icon: ShieldCheck },
+  { label: "Transparency", to: "/transparency", icon: ShieldCheck },
 ];
 
 export function Layout() {
