@@ -21,6 +21,7 @@ from fastapi.testclient import TestClient  # noqa: E402
 
 from app.core.config import Settings  # noqa: E402
 from app.main import create_app  # noqa: E402
+from tests.tariff_mocks import UK_HOST, US_HOST, uk_handler, us_handler  # noqa: E402
 
 MOCK_CURRENCIES = {
     "EUR": "Euro",
@@ -124,6 +125,10 @@ def tedb_handler(request: httpx.Request) -> httpx.Response:
 
 
 def default_handler(request: httpx.Request) -> httpx.Response:
+    if request.url.host == UK_HOST:
+        return uk_handler(request)
+    if request.url.host == US_HOST:
+        return us_handler(request)
     if request.url.host == TEDB_HOST:
         return tedb_handler(request)
     if request.url.host == MARKET_HOST:
@@ -163,6 +168,8 @@ def make_client() -> Callable[..., TestClient]:
             tedb_url=f"https://{TEDB_HOST}/ws/",
             market_rates_urls=f"https://{MARKET_HOST}/{{tag}}/{{base}}.json",
             database_url=TEST_DB_URL,
+            uk_tariff_url=f"https://{UK_HOST}/api/v2",
+            us_hts_url=f"https://{US_HOST}/reststop",
         )
         app = create_app(settings=settings, transport=httpx.MockTransport(handler))
         client = TestClient(app)
