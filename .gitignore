@@ -4,6 +4,8 @@ __pycache__/
 .venv/
 venv/
 .pytest_cache/
+.mypy_cache/
+.ruff_cache/
 
 # Local database (rebuilt automatically from backend/app/data/*.json)
 *.db
@@ -12,6 +14,7 @@ venv/
 # Node / Vite
 node_modules/
 dist/
+build/
 *.tsbuildinfo
 
 # Secrets and local settings (commit the .env.example files instead)
