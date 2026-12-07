@@ -1,0 +1,11 @@
+# Netlify settings for the GlobeTax website (used when the site is connected to a Git repository
+# on Netlify, and by `netlify deploy --build`). Netlify cannot run the Python API: set the
+# environment variable API_ORIGIN (Site configuration -> Environment variables) to the API's
+# address, e.g. https://globetax.vercel.app. /api/* is then forwarded there.
+[build]
+  base = "frontend"
+  command = "npm run build && node scripts/netlify-redirects.mjs"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"

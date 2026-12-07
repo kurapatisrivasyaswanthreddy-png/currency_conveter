@@ -639,6 +639,35 @@ How it runs on Vercel:
   instances and restarts idle ones, so the counters start again from zero after a restart.
 - **History** is stored in each visitor's own browser, as before.
 
+### Deploying the website to Netlify
+
+Netlify hosts websites but **cannot run the Python API**, which every calculation needs. So the
+API runs on Vercel (above) and Netlify hosts the website and forwards every `/api/...` request
+to it. Visitors only see the Netlify address; no CORS setup is needed.
+
+1. Deploy the API first with `deploy.ps1` / `deploy.sh` (above) and note its address,
+   e.g. `https://globetax.vercel.app`.
+2. Deploy the website (free Netlify account: https://app.netlify.com/signup).
+
+   Windows (PowerShell, in the `globetax` folder):
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File .\deploy-netlify.ps1 -ApiOrigin https://globetax.vercel.app
+   ```
+   Ubuntu / macOS:
+   ```bash
+   bash deploy-netlify.sh https://globetax.vercel.app
+   ```
+   The script checks that the API answers, builds the website, writes `frontend/dist/_redirects`
+   (`/api/*` forwarded to the API, every other path to `index.html`) and runs the Netlify
+   command-line tool. **The first time** it opens Netlify in your browser to sign in, then asks
+   whether to create a new site (choose a name, e.g. `globetax`). It prints the
+   `Production URL`, e.g. `https://globetax.netlify.app`.
+
+If you connect the project to Netlify through a Git repository instead, `netlify.toml` already
+holds the build settings; add the environment variable `API_ORIGIN` (the API address) in
+Site configuration → Environment variables. Without it the build stops with a clear message,
+so a site that cannot calculate is never published.
+
 ---
 
 ## 7. Troubleshooting

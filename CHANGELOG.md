@@ -6,6 +6,8 @@ Newest first. Each entry lists the Git commits it covers; see the full details o
 ## 2026-12-07
 
 ### Deployment
+- Netlify: `deploy-netlify.ps1` / `deploy-netlify.sh` and `netlify.toml` host the website on Netlify, forwarding `/api/*` to the API
+  (Netlify cannot run Python). The build refuses to finish without a valid HTTPS `API_ORIGIN`.
 - `deploy.ps1` (Windows) and `deploy.sh` (Ubuntu/macOS): build the website and deploy site + API to Vercel as one project.
 - The backend serves the built website when `backend/frontend_dist` exists (page routes get `index.html`; unknown `/api` paths stay 404). Tests.
 - On Vercel the SQLite database is rebuilt in `/tmp` from the official seed files.
