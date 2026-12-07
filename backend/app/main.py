@@ -13,7 +13,7 @@ import httpx
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.routes import analytics, currency, duty, health, reference_data, system, total_cost, vat
+from app.api.routes import analytics, compare, currency, duty, health, reference_data, system, total_cost, vat
 from app.core.config import Settings, get_settings
 from app.core.errors import register_error_handlers
 from app.core.logging import configure_logging
@@ -126,6 +126,7 @@ def create_app(
     app.include_router(vat.router, prefix="/api")
     app.include_router(duty.router, prefix="/api")
     app.include_router(system.router, prefix="/api")
+    app.include_router(compare.router, prefix="/api")
     return app
 
 
