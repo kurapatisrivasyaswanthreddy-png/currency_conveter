@@ -24,3 +24,7 @@ dist/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Deployment (built by deploy.ps1 / deploy.sh; Vercel project link)
+backend/frontend_dist/
+.vercel/

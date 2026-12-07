@@ -1,0 +1,15 @@
+# Files NOT uploaded to Vercel (the deploy needs only app/, migrations/, alembic.ini,
+# requirements.txt and frontend_dist/).
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+tests/
+scripts/
+*.db
+*.db-journal
+.env
+.env.*
+requirements-dev.txt
+pytest.ini

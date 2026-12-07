@@ -4,13 +4,20 @@ Every value here can be overridden without touching code, e.g.:
     FRANKFURTER_BASE_URL=https://api.frankfurter.dev/v1
 """
 
+import os
 from functools import lru_cache
 from pathlib import Path
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BACKEND_DIR = Path(__file__).resolve().parents[2]
-DEFAULT_DATABASE_URL = f"sqlite:///{(BACKEND_DIR / 'globetax.db').as_posix()}"
+# On Vercel the code folder is read-only; only /tmp is writable. The database is rebuilt there
+# from the official seed files (app/data/*.json) when an instance starts.
+_DB_FILE = Path("/tmp/globetax.db") if os.environ.get("VERCEL") else BACKEND_DIR / "globetax.db"
+DEFAULT_DATABASE_URL = f"sqlite:///{_DB_FILE.as_posix()}"
+# Built website (frontend `npm run build` copied here by the deploy script); served by the API
+# so the site and the API share one address. Absent during local development.
+FRONTEND_DIST = BACKEND_DIR / "frontend_dist"
 
 
 class Settings(BaseSettings):

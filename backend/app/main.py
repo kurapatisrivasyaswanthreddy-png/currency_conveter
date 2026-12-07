@@ -10,11 +10,13 @@ import time
 from contextlib import asynccontextmanager
 
 import httpx
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 
 from app.api.routes import analytics, compare, currency, duty, health, reference_data, system, total_cost, vat
-from app.core.config import Settings, get_settings
+from app.core.config import FRONTEND_DIST, Settings, get_settings
 from app.core.errors import register_error_handlers
 from app.core.logging import configure_logging
 from app.db import reference
@@ -127,7 +129,28 @@ def create_app(
     app.include_router(duty.router, prefix="/api")
     app.include_router(system.router, prefix="/api")
     app.include_router(compare.router, prefix="/api")
+    if (FRONTEND_DIST / "index.html").is_file():
+        _serve_frontend(app)
     return app
+
+
+def _serve_frontend(app: FastAPI) -> None:
+    """Deployment: serve the built website from the same address as the API.
+
+    /assets/* are the built files; any other non-API path gets index.html so the page routes
+    (/tax, /history, ...) work when opened directly or reloaded.
+    """
+    app.mount("/assets", StaticFiles(directory=FRONTEND_DIST / "assets"), name="assets")
+    root = FRONTEND_DIST.resolve()
+
+    @app.get("/{path:path}", include_in_schema=False)
+    async def website(path: str):
+        if path == "api" or path.startswith("api/"):
+            raise HTTPException(status_code=404, detail="Not Found")
+        file = (root / path).resolve()
+        if path and file.is_file() and file.is_relative_to(root):
+            return FileResponse(file)
+        return FileResponse(root / "index.html", headers={"Cache-Control": "no-cache"})
 
 
 app = create_app()

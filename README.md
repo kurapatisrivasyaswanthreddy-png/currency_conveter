@@ -603,6 +603,42 @@ automated tests to check GlobeTax's own logic (e.g. that 3 × 150.5 JPY rounds t
 `backend/tests/tariff_mocks.py` contains made-up UK/US tariff responses for the same purpose.
 The running application never uses them; it always calls the real API.
 
+### Deploying to the internet (Vercel)
+
+GlobeTax deploys as **one Vercel project**: the FastAPI backend also serves the built website,
+so the site and the API share one address (no CORS setup, no second project). You need a free
+Vercel account (https://vercel.com/signup) and Node.js (already installed for the frontend).
+
+Windows (PowerShell, in the `globetax` folder):
+```powershell
+.\deploy.ps1
+```
+Ubuntu / macOS (in the `globetax` folder):
+```bash
+bash deploy.sh
+```
+
+What the script does:
+1. Builds the website (`npm install`, `npm run build` in `frontend`).
+2. Copies `frontend/dist` to `backend/frontend_dist` (not committed to Git).
+3. Runs the Vercel command-line tool from `backend`. **The first time** it asks you to sign in
+   (it opens Vercel in your browser), then creates a project named `globetax` and links the
+   folder (`backend/.vercel`, not committed). Then it deploys to production and prints the address,
+   e.g. `https://globetax.vercel.app`.
+
+Run the same script again after every change to publish the new version.
+
+How it runs on Vercel:
+- Vercel detects FastAPI in `backend/app/main.py`, installs `requirements.txt` (Python 3.13,
+  from `backend/.python-version`) and runs the app as a Vercel Function.
+- `backend/.vercelignore` keeps the virtual environment, tests and the local database out of the upload.
+- The database is SQLite in `/tmp` (the only writable folder). Each new instance rebuilds it in
+  about a second from the official seed files in `backend/app/data/`, so it always matches the code.
+- All rates are still fetched live from the official sources; nothing is pre-filled.
+- The **Transparency** page counts requests per running instance; Vercel can run several
+  instances and restarts idle ones, so the counters start again from zero after a restart.
+- **History** is stored in each visitor's own browser, as before.
+
 ---
 
 ## 7. Troubleshooting

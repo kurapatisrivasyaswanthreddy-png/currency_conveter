@@ -5,6 +5,11 @@ Newest first. Each entry lists the Git commits it covers; see the full details o
 
 ## 2026-12-07
 
+### Deployment
+- `deploy.ps1` (Windows) and `deploy.sh` (Ubuntu/macOS): build the website and deploy site + API to Vercel as one project.
+- The backend serves the built website when `backend/frontend_dist` exists (page routes get `index.html`; unknown `/api` paths stay 404). Tests.
+- On Vercel the SQLite database is rebuilt in `/tmp` from the official seed files.
+
 ### Easier navigation (`b5dc54d`)
 - Top menu no longer cut off on laptop screens (all 8 pages visible from 768 px wide; one row from 1280 px).
 - Phones: a menu button showing the current page opens all pages in a 2-column grid and closes after a choice.
