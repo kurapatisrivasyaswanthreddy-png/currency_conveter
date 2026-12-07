@@ -1,4 +1,4 @@
-import { ArrowLeftRight, BarChart3, Calculator, Globe2, Package, Scale, ShieldCheck } from "lucide-react";
+import { ArrowLeftRight, BarChart3, Calculator, Globe2, History, Package, Scale, ShieldCheck } from "lucide-react";
 import type { ComponentType, SVGProps } from "react";
 import { NavLink, Outlet } from "react-router-dom";
 
@@ -18,6 +18,7 @@ const NAV: NavItem[] = [
   { label: "Import duty", to: "/import-duty", icon: Package },
   { label: "Compare", to: "/compare", icon: Scale },
   { label: "Transparency", to: "/transparency", icon: ShieldCheck },
+  { label: "History", to: "/history", icon: History },
 ];
 
 export function Layout() {

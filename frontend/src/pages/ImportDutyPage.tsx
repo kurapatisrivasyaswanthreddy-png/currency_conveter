@@ -9,15 +9,19 @@ import {
   Search,
   TriangleAlert,
 } from "lucide-react";
-import { useEffect, useId, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 
 import { CountrySelect } from "../components/CountrySelect";
+import { RestoredNote } from "../components/RestoredNote";
+import { useRestored } from "../lib/history";
+import { recordDuty } from "../lib/historyEntries";
 import { ErrorAlert } from "../components/ErrorAlert";
 import { Flag } from "../components/Flag";
 import { useCountries } from "../hooks/useCountries";
 import {
   api,
   isCancelled,
+  type ImportDutyRequest,
   type ImportDutyResponse,
   type TariffHit,
   type TariffLine,
@@ -53,23 +57,26 @@ export function ImportDutyPage() {
   const countries = useCountries();
   const list = countries.data?.countries ?? [];
 
-  const [destination, setDestination] = useState("GB");
-  const [origin, setOrigin] = useState("CN");
+  const restored = useRestored<ImportDutyRequest>();
+  const saved = restored?.restore;
+  const [destination, setDestination] = useState(saved?.destination ?? "GB");
+  const [origin, setOrigin] = useState(saved?.origin ?? "CN");
   const [query, setQuery] = useState("");
   const [hits, setHits] = useState<TariffHit[] | null>(null);
   const [searching, setSearching] = useState(false);
   const [searchError, setSearchError] = useState<string | null>(null);
-  const [code, setCode] = useState("");
+  const [code, setCode] = useState(saved?.hs_code ?? "");
   const [line, setLine] = useState<TariffLine | null>(null);
   const [lineError, setLineError] = useState<string | null>(null);
   const [lineLoading, setLineLoading] = useState(false);
 
-  const [valueInput, setValueInput] = useState("");
-  const [valueCurrency, setValueCurrency] = useState("");
-  const [claim, setClaim] = useState(false);
-  const [manualInput, setManualInput] = useState("");
-  const [showDate, setShowDate] = useState(false);
-  const [date, setDate] = useState("");
+  const [valueInput, setValueInput] = useState(saved?.customs_value ?? "");
+  const [valueCurrency, setValueCurrency] = useState(saved?.value_currency ?? "");
+  const [claim, setClaim] = useState(saved?.claim_preference ?? false);
+  const [manualInput, setManualInput] = useState(saved?.manual_duty_rate ?? "");
+  const [showDate, setShowDate] = useState(!!saved?.date);
+  const [date, setDate] = useState(saved?.date ?? "");
+  const prevDestination = useRef(saved?.destination ?? "GB");
 
   const [result, setResult] = useState<ImportDutyResponse | null>(null);
   const [resultKey, setResultKey] = useState("");
@@ -89,6 +96,8 @@ export function ImportDutyPage() {
 
   // Reset code/search when the destination changes (codes differ between tariffs).
   useEffect(() => {
+    if (prevDestination.current === destination) return; // first render: keep restored inputs
+    prevDestination.current = destination;
     setHits(null);
     setCode("");
     setLine(null);
@@ -161,7 +170,7 @@ export function ImportDutyPage() {
     setLoading(true);
     setError(null);
     try {
-      const r = await api.importDuty({
+      const req: ImportDutyRequest = {
         destination,
         origin,
         hs_code: connected ? digits : undefined,
@@ -170,8 +179,10 @@ export function ImportDutyPage() {
         claim_preference: claim,
         manual_duty_rate: manualRate ?? undefined,
         date: effectiveDate || undefined,
-      });
+      };
+      const r = await api.importDuty(req);
       setResult(r);
+      recordDuty(req, r);
       setResultKey(requestKey);
     } catch (err) {
       setError((err as Error).message);
@@ -204,6 +215,7 @@ export function ImportDutyPage() {
           </h2>
 
           <form className="mt-5 space-y-5" onSubmit={handleSubmit} noValidate>
+            {restored && !result && <RestoredNote at={restored.at} action="Calculate" />}
             <div className="grid gap-3 sm:grid-cols-2">
               <CountrySelect
                 label="Origin (goods come from)"

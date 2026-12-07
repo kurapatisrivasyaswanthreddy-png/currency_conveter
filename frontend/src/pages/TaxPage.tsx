@@ -10,7 +10,7 @@ import {
   Loader2,
   TriangleAlert,
 } from "lucide-react";
-import { useEffect, useId, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 
 import { CountrySelect } from "../components/CountrySelect";
@@ -21,11 +21,15 @@ import {
   api,
   isCancelled,
   type RateChoice,
+  type VatCalculateRequest,
   type VatCalculateResponse,
   type VatMode,
   type VatRatesResponse,
 } from "../lib/api";
 import { formatCalendarDate, formatDecimal, normalizeAmountInput, todayIso, trimZeros } from "../lib/format";
+import { useRestored } from "../lib/history";
+import { recordTax } from "../lib/historyEntries";
+import { RestoredNote } from "../components/RestoredNote";
 
 const DEFAULT_FROM = "US";
 const DEFAULT_TO = "DE";
@@ -49,16 +53,23 @@ export function TaxPage() {
   const countries = useCountries();
   const list = countries.data?.countries ?? [];
 
-  const [fromCode, setFromCode] = useState(DEFAULT_FROM);
-  const [code, setCode] = useState(DEFAULT_TO); // destination: its tax is applied
-  const [mode, setMode] = useState<VatMode>("add");
-  const [amountInput, setAmountInput] = useState("");
-  const [amountCurrency, setAmountCurrency] = useState("");
-  const [currency, setCurrency] = useState(""); // tax currency ("" = automatic)
-  const [pick, setPick] = useState<Pick>("standard");
-  const [customInput, setCustomInput] = useState("");
-  const [showDate, setShowDate] = useState(false);
-  const [date, setDate] = useState("");
+  const restored = useRestored<VatCalculateRequest>();
+  const saved = restored?.restore;
+  const savedPick: Pick =
+    saved?.rate_choice === "custom" ? "custom" : saved?.rate_choice === "other" && saved.rate ? `other:${saved.rate}` : "standard";
+  const [fromCode, setFromCode] = useState(saved?.from_country ?? DEFAULT_FROM);
+  const [code, setCode] = useState(saved?.to_country ?? DEFAULT_TO); // destination: its tax is applied
+  const [mode, setMode] = useState<VatMode>(saved?.mode ?? "add");
+  const [amountInput, setAmountInput] = useState(saved?.amount ?? "");
+  const [amountCurrency, setAmountCurrency] = useState(saved?.amount_currency ?? "");
+  const [currency, setCurrency] = useState(saved?.currency ?? ""); // tax currency ("" = automatic)
+  const [pick, setPick] = useState<Pick>(savedPick);
+  const [customInput, setCustomInput] = useState(saved?.rate_choice === "custom" ? saved.rate ?? "" : "");
+  const [showDate, setShowDate] = useState(!!saved?.date);
+  const [date, setDate] = useState(saved?.date ?? "");
+  // A restored "own rate" choice must survive the first rate load.
+  const keepPick = useRef(saved?.rate_choice === "custom");
+  const prevFrom = useRef(saved?.from_country ?? DEFAULT_FROM);
 
   const [rates, setRates] = useState<VatRatesResponse | null>(null);
   const [ratesError, setRatesError] = useState<string | null>(null);
@@ -84,8 +95,11 @@ export function TaxPage() {
         setRates(r);
         setCurrency((cur) => (r.currencies.some((c) => c.code === cur) ? cur : ""));
         // A verified country starts on its standard rate; others need a typed rate.
+        const keep = keepPick.current;
+        keepPick.current = false;
         setPick((p) => {
           if (r.status !== "verified") return "custom";
+          if (keep) return p;
           if (p.startsWith("other:") && !r.options.some((o) => o.kind === "other" && `other:${o.rate}` === p)) {
             return "standard";
           }
@@ -111,7 +125,11 @@ export function TaxPage() {
     ...new Set([...(fromCountry?.currencies ?? []), ...(toCountry?.currencies ?? [])].map((c) => c.code)),
   ];
   const effectiveAmountCurrency = amountCurrencies.includes(amountCurrency) ? amountCurrency : originDefault;
-  useEffect(() => setAmountCurrency(""), [fromCode]);
+  useEffect(() => {
+    if (prevFrom.current === fromCode) return; // first render: keep a restored currency
+    prevFrom.current = fromCode;
+    setAmountCurrency("");
+  }, [fromCode]);
 
   const amount = normalizeAmountInput(amountInput);
   const customRate = pick === "custom" ? parseRate(customInput) : undefined;
@@ -138,7 +156,7 @@ export function TaxPage() {
     setLoading(true);
     setError(null);
     try {
-      const r = await api.vatCalculate({
+      const req: VatCalculateRequest = {
         from_country: fromCode,
         to_country: code,
         amount_currency: effectiveAmountCurrency || undefined,
@@ -148,8 +166,10 @@ export function TaxPage() {
         rate: choice === "standard" ? undefined : pickedRate,
         currency: currency || undefined,
         date: effectiveDate || undefined,
-      });
+      };
+      const r = await api.vatCalculate(req);
       setResult(r);
+      recordTax(req, r);
       setResultKey(requestKey);
     } catch (err) {
       setError((err as Error).message);
@@ -184,6 +204,7 @@ export function TaxPage() {
           </h2>
 
           <form className="mt-5 space-y-5" onSubmit={handleSubmit} noValidate>
+            {restored && !result && <RestoredNote at={restored.at} action="Calculate" />}
             <div className="grid items-end gap-3 sm:grid-cols-[1fr_auto_1fr]">
               <CountrySelect
                 label="Source country (seller / from)"

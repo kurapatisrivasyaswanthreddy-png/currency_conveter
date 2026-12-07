@@ -5,6 +5,7 @@ import { Layout } from "./components/Layout";
 import { ConverterPage } from "./pages/ConverterPage";
 import { ComparePage } from "./pages/ComparePage";
 import { CountriesPage } from "./pages/CountriesPage";
+import { HistoryPage } from "./pages/HistoryPage";
 import { ImportDutyPage } from "./pages/ImportDutyPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
 import { TaxPage } from "./pages/TaxPage";
@@ -32,6 +33,7 @@ export default function App() {
           <Route path="import-duty" element={<ImportDutyPage />} />
           <Route path="transparency" element={<TransparencyPage />} />
           <Route path="compare" element={<ComparePage />} />
+          <Route path="history" element={<HistoryPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Routes>

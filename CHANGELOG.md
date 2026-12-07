@@ -5,7 +5,12 @@ Newest first. Each entry lists the Git commits it covers; see the full details o
 
 ## 2026-12-07
 
+### Calculation history
+- **History** page: every calculation (Converter, Tax, Import duty, Compare) saved in this browser with its
+  result as it was then; **Open** reloads the inputs to recalculate with current data; filter, delete, clear all.
+
 ### Docs
+- `CHANGELOG.md` added (this file). (`cafb2a1`)
 - README: Phase 5, 8 and 9 sections, browser checklists (D1–D6, S1–S3, C1–C3), API docs, data sources, roadmap. (`9bd5064`)
 
 ### Phase 9: Multi-country comparison

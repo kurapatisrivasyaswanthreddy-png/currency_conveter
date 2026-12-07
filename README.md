@@ -135,6 +135,16 @@ Analytics covers only currencies with official ECB rates (about 30). Market-rate
 | `POST /api/compare` | ✅ |
 | 164 automated backend tests + 12 live API tests (in total) | ✅ |
 
+## Calculation history (page **History**, `/history`)
+
+| Feature | Status |
+|---|---|
+| Every successful calculation on Converter, Tax, Import duty and Compare is saved automatically | ✅ |
+| Each entry shows the result **as it was then**, with its rate date and sources | ✅ |
+| **Open** loads the same inputs back into the calculator; you press the button to recalculate with today's official data (a blue note says rates may have changed) | ✅ |
+| Filter by calculator, grouped by day, delete one entry or clear all (with confirmation) | ✅ |
+| Stored only in this browser (`localStorage`, last 100 calculations); nothing is sent to a server. Accounts come in Phase 10 | ✅ |
+
 ---
 
 ## 1. Folder structure
@@ -219,12 +229,13 @@ globetax/
         ├── index.css             ← Tailwind + GlobeTax design tokens
         ├── lib/api.ts            ← typed API client, timeouts, readable errors
         ├── lib/format.ts         ← number/date formatting on decimal strings
+        ├── lib/history.ts        ← calculation history in this browser (localStorage); historyEntries.ts builds the summaries
         ├── hooks/useCountries.ts ← loads the country list
         ├── components/           ← Layout, CountrySelect (searchable, with flags), Flag, ErrorAlert
         ├── features/converter/   ← TotalResult (C + T = Total, step-by-step), LatestRates
         ├── features/analytics/   ← RateChart (Recharts), StatsTiles, HistoryTable (+ CSV)
         └── pages/                ← ConverterPage, AnalyticsPage (loaded on demand), CountriesPage, TaxPage,
-                                     ImportDutyPage, ComparePage, TransparencyPage, NotFoundPage
+                                     ImportDutyPage, ComparePage, TransparencyPage, HistoryPage, NotFoundPage
 ```
 
 ---
@@ -419,6 +430,15 @@ so the exact numbers may differ from these (checked 7 Dec 2026).
 | C1 | Source United States, net price `1000`, destinations Germany, United Kingdom, Japan, United States, **Compare** | Bars lowest first: United States 1,000.00 USD (no national tax), Japan 1,100.00, Germany 1,190.00, United Kingdom 1,200.00. |
 | C2 | Type UK code `6109100010`, **Compare** again | United Kingdom becomes 1,344.00 USD (duty 12% + import VAT 20% on value + duty). |
 | C3 | Add Nigeria | Nigeria appears in the table with "no verified tax rate" and is listed as "Not ranked". |
+
+**History page:** click **History** (http://localhost:5173/history).
+
+| # | Do this | Expected result |
+|---|---|---|
+| H1 | Do one calculation each on Converter, Tax, Import duty and Compare, then open **History** | 4 entries under "Today", newest first, each with its summary, rate date and source. Filter chips show the counts. |
+| H2 | On the Tax entry (e.g. made with "My own rate" 18%), press **Open** | The Tax page opens with the same countries, amount and "My own rate 18" selected, plus a blue note "Inputs loaded from your history…". |
+| H3 | Press the delete (bin) icon on one entry | It disappears; the others stay. |
+| H4 | Press **Clear all** and confirm | "No calculations yet." |
 
 API documentation (interactive): **http://127.0.0.1:8000/docs**
 

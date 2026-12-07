@@ -7,8 +7,11 @@ import { ErrorAlert } from "../components/ErrorAlert";
 import { LatestRates } from "../features/converter/LatestRates";
 import { TotalResult } from "../features/converter/TotalResult";
 import { useCountries } from "../hooks/useCountries";
-import { api, type TotalCostResponse } from "../lib/api";
+import { RestoredNote } from "../components/RestoredNote";
+import { api, type TotalCostRequest, type TotalCostResponse } from "../lib/api";
 import { normalizeAmountInput, todayIso } from "../lib/format";
+import { useRestored } from "../lib/history";
+import { recordConvert } from "../lib/historyEntries";
 
 const EARLIEST_DATE = "1999-01-04"; // start of the ECB reference-rate series
 const DEFAULT_FROM = "US";
@@ -30,12 +33,14 @@ export function ConverterPage() {
   const list = countries.data?.countries ?? [];
   const available = list.filter((c) => c.rate_available);
 
-  const [fromCode, setFromCode] = useState(DEFAULT_FROM);
-  const [toCode, setToCode] = useState(DEFAULT_TO);
-  const [amountInput, setAmountInput] = useState("");
-  const [showDate, setShowDate] = useState(false);
-  const [date, setDate] = useState("");
-  const [rateInput, setRateInput] = useState("");
+  const restored = useRestored<TotalCostRequest>();
+  const saved = restored?.restore;
+  const [fromCode, setFromCode] = useState(saved?.from_country ?? DEFAULT_FROM);
+  const [toCode, setToCode] = useState(saved?.to_country ?? DEFAULT_TO);
+  const [amountInput, setAmountInput] = useState(saved?.amount ?? "");
+  const [showDate, setShowDate] = useState(!!saved?.date);
+  const [date, setDate] = useState(saved?.date ?? "");
+  const [rateInput, setRateInput] = useState(saved?.manual_tax_rate ?? "");
 
   const [view, setView] = useState<TotalCostResponse | null>(null);
   const [lastRequestKey, setLastRequestKey] = useState("");
@@ -77,14 +82,16 @@ export function ConverterPage() {
     setLoading(true);
     setError(null);
     try {
-      const result = await api.totalCost({
+      const req: TotalCostRequest = {
         amount,
         from_country: fromCountry.code,
         to_country: toCountry.code,
         date: effectiveDate || undefined,
         manual_tax_rate: manualRate ?? undefined,
-      });
+      };
+      const result = await api.totalCost(req);
       setView(result);
+      recordConvert(req, result);
       setLastRequestKey(requestKey);
     } catch (err) {
       setError((err as Error).message);
@@ -125,6 +132,7 @@ export function ConverterPage() {
           </h2>
 
           <form className="mt-5 space-y-5" onSubmit={handleConvert} noValidate>
+            {restored && !view && <RestoredNote at={restored.at} action="Convert" />}
             {/* 1. Amount */}
             <div>
               <label htmlFor={amountId} className="field-label">

@@ -5,8 +5,11 @@ import { CountrySelect } from "../components/CountrySelect";
 import { ErrorAlert } from "../components/ErrorAlert";
 import { Flag } from "../components/Flag";
 import { useCountries } from "../hooks/useCountries";
-import { api, type CompareResponse, type CompareRow } from "../lib/api";
+import { RestoredNote } from "../components/RestoredNote";
+import { api, type CompareRequest, type CompareResponse, type CompareRow } from "../lib/api";
 import { formatDecimal, normalizeAmountInput, trimZeros } from "../lib/format";
+import { useRestored } from "../lib/history";
+import { recordCompare } from "../lib/historyEntries";
 
 const DEFAULT_TO = ["DE", "GB", "JP", "US"];
 const MAX = 10;
@@ -17,10 +20,12 @@ export function ComparePage() {
   const countries = useCountries();
   const list = countries.data?.countries ?? [];
 
-  const [from, setFrom] = useState("US");
-  const [to, setTo] = useState<string[]>(DEFAULT_TO);
-  const [amountInput, setAmountInput] = useState("");
-  const [hs, setHs] = useState<Record<string, string>>({});
+  const restored = useRestored<CompareRequest>();
+  const saved = restored?.restore;
+  const [from, setFrom] = useState(saved?.from_country ?? "US");
+  const [to, setTo] = useState<string[]>(saved?.to_countries ?? DEFAULT_TO);
+  const [amountInput, setAmountInput] = useState(saved?.amount ?? "");
+  const [hs, setHs] = useState<Record<string, string>>(saved?.hs_codes ?? {});
   const [result, setResult] = useState<CompareResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -42,7 +47,10 @@ export function ComparePage() {
       const codes = Object.fromEntries(
         Object.entries(hs).filter(([k, v]) => to.includes(k) && TARIFF_HINT[k] && v.trim()),
       );
-      setResult(await api.compare({ amount, from_country: from, to_countries: to, hs_codes: codes }));
+      const req: CompareRequest = { amount, from_country: from, to_countries: to, hs_codes: codes };
+      const r = await api.compare(req);
+      setResult(r);
+      recordCompare(req, r);
     } catch (err) {
       setError((err as Error).message);
       setResult(null);
@@ -68,6 +76,7 @@ export function ComparePage() {
           <Scale className="size-4 text-blue-700" aria-hidden /> What to compare
         </h2>
         <form className="mt-5 space-y-5" onSubmit={handleSubmit} noValidate>
+          {restored && !result && <RestoredNote at={restored.at} action="Compare" />}
           <div className="grid gap-3 sm:grid-cols-2">
             <CountrySelect label="Source country (seller)" value={from} countries={list} onChange={setFrom} disabled={!countries.data} />
             <div>
